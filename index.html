@@ -3,218 +3,141 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>DocuScan Offline — PDF Scanner & Creator</title>
+  <title>DocuScan Offline — PDF Creator</title>
+  <!-- Tailwind CSS for clean, responsive UI styling -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    html { font-size: clamp(14px, 1vw + 10px, 16px); }
-    body { font-family: 'Inter', sans-serif; overscroll-behavior: none; }
-    /* Custom compact range slider styling */
-    input[type="range"] {
-      -webkit-appearance: none;
-      appearance: none;
-      height: 0.32rem;
-      background: #334155;
-      border-radius: 999px;
-      outline: none;
+    /* Custom scrollbar and touch handling for canvas interactions */
+    html {
+      font-size: 16px;
     }
-    input[type="range"]::-webkit-slider-thumb {
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+      height: 100dvh;
+      width: 100vw;
+    }
+    canvas {
+      touch-action: none;
+    }
+    /* Custom compact range slider using rem units */
+    input[type=range] {
       -webkit-appearance: none;
-      appearance: none;
-      width: 1.05rem;
-      height: 1.05rem;
+      background: transparent;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      height: 1rem;
+      width: 1rem;
       border-radius: 50%;
       background: #3b82f6;
       cursor: pointer;
-      border: 2px solid #ffffff;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+      margin-top: -0.375rem;
+      box-shadow: 0 0.0625rem 0.1875rem rgba(0,0,0,0.4);
     }
-    input[type="range"]::-moz-range-thumb {
-      width: 1.05rem;
-      height: 1.05rem;
-      border-radius: 50%;
-      background: #3b82f6;
+    input[type=range]::-webkit-slider-runnable-track {
+      width: 100%;
+      height: 0.25rem;
       cursor: pointer;
-      border: 2px solid #ffffff;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.45);
+      background: #475569;
+      border-radius: 0.125rem;
     }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col select-none">
+<body class="bg-slate-950 text-slate-100 flex flex-col overflow-hidden">
 
-  <!-- TOP NAVIGATION BAR -->
-  <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between sticky top-0 z-30">
-    <div class="flex items-center gap-2.5">
-      <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shadow-md shadow-blue-600/30">
-        <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <!-- TOP HEADER -->
+  <header class="bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center font-bold text-white shadow">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
         </svg>
       </div>
       <div>
-        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-none">DocuScan Offline</h1>
-        <p class="text-[11px] text-slate-400 mt-0.5">100% Local • Perspective Crop & PDF</p>
+        <h1 class="font-semibold text-sm sm:text-base tracking-tight">DocuScan Offline</h1>
+        <p class="text-[10px] text-slate-400">Zero-dependency PDF & Scanner</p>
       </div>
     </div>
 
     <div class="flex items-center gap-2">
-      <button id="openCameraBtn" class="bg-blue-600 hover:bg-blue-500 active:scale-95 transition text-white text-xs sm:text-sm font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 shadow">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path>
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path>
-        </svg>
-        <span>Camera</span>
+      <span id="pageCountBadge" class="text-xs bg-slate-800 text-slate-300 px-2.5 py-1 rounded-full font-medium">0 Pages</span>
+      <button id="openExportBtn" disabled class="bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:pointer-events-none text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg shadow transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+        Export PDF
       </button>
-
-      <label class="bg-slate-800 hover:bg-slate-700 active:scale-95 transition text-slate-100 text-xs sm:text-sm font-medium px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer border border-slate-700">
-        <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
-        </svg>
-        <span>Import</span>
-        <input id="fileInput" type="file" accept="image/*" multiple class="hidden" />
-      </label>
     </div>
   </header>
 
-  <!-- MAIN WORKSPACE -->
-  <main class="flex-1 flex flex-col max-w-6xl w-full mx-auto p-3 sm:p-5 gap-4">
+  <!-- NOTIFICATION TOAST -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-slate-800 border border-slate-700 text-white text-xs px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    Notification
+  </div>
 
-    <!-- VIEW 1: PAGE GALLERY & PDF EXPORT SETTINGS -->
-    <section id="galleryView" class="flex-1 flex flex-col gap-4">
+  <!-- MAIN WORKSPACE -->
+  <main class="flex-1 flex flex-col md:flex-row overflow-hidden relative">
+
+    <!-- VIEW 1: DOCUMENT PAGES GALLERY (DEFAULT) -->
+    <section id="galleryView" class="flex-1 flex flex-col overflow-hidden">
       <!-- Empty State -->
-      <div id="emptyState" class="flex-1 border-2 border-dashed border-slate-800 rounded-2xl flex flex-col items-center justify-center p-8 text-center my-auto min-h-[52vh]">
+      <div id="emptyState" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
         <div class="w-16 h-16 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center mb-4 text-blue-500">
-          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
-          </svg>
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
         </div>
-        <h2 class="text-lg font-semibold text-slate-200">No Document Pages Yet</h2>
-        <p class="text-xs sm:text-sm text-slate-400 max-w-md mt-1.5 leading-relaxed">
-          Capture pages with your camera or import images. Each page automatically detects document corners for perspective flattening and studio-grade enhancement.
-        </p>
-        <div class="flex flex-wrap justify-center gap-3 mt-6">
-          <button onclick="document.getElementById('openCameraBtn').click()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-4 py-2.5 rounded-xl shadow-lg shadow-blue-600/20">
-            Scan with Camera
+        <h2 class="text-lg font-semibold text-slate-200 mb-1">No pages scanned yet</h2>
+        <p class="text-xs text-slate-400 max-w-xs mb-6">Capture documents with your camera or import images. Auto-edge detection and perspective crop included.</p>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button onclick="startCamera()" class="bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium px-5 py-2.5 rounded-xl shadow-lg shadow-blue-600/20 flex items-center gap-2 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"></path></svg>
+            Open Camera
           </button>
-          <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium px-4 py-2.5 rounded-xl cursor-pointer border border-slate-700">
-            Choose Images
-            <input id="fileInput2" type="file" accept="image/*" multiple class="hidden" />
+          <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium px-5 py-2.5 rounded-xl cursor-pointer flex items-center gap-2 transition border border-slate-700">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+            Import Images
+            <input type="file" id="fileInput" accept="image/*" multiple class="hidden" />
           </label>
         </div>
       </div>
 
-      <!-- Pages Grid & Export Bar (Hidden when empty) -->
-      <div id="workspaceContainer" class="hidden flex-1 flex flex-col gap-4">
-        <div class="flex items-center justify-between">
-          <div>
-            <h2 class="text-sm font-semibold text-slate-200">Document Pages (<span id="pageCount">0</span>)</h2>
-            <p class="text-[11px] text-slate-400">Drag cards or use arrows to reorder • Tap any page to crop or enhance</p>
-          </div>
-          <button id="clearAllBtn" class="text-xs text-rose-400 hover:text-rose-300 px-2.5 py-1.5 rounded-lg hover:bg-rose-950/40 transition">
-            Clear All
-          </button>
+      <!-- Pages Grid (Rearrangeable) -->
+      <div id="pagesContainer" class="hidden flex-1 overflow-y-auto p-4">
+        <div class="flex items-center justify-between mb-3">
+          <p class="text-xs text-slate-400">Drag & drop or use arrows to reorder pages. Tap a page to crop or enhance.</p>
+          <button id="clearAllBtn" class="text-xs text-red-400 hover:text-red-300">Clear All</button>
         </div>
-
-        <!-- Rearrangeable Grid -->
-        <div id="pagesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 sm:gap-4"></div>
-
-        <!-- PDF Quality, Page Size, Margins & Export Panel -->
-        <div class="mt-auto bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-xl space-y-4">
-          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
-            <!-- Filename -->
-            <div>
-              <label class="block text-[11px] font-medium text-slate-400 mb-1">PDF File Name</label>
-              <input id="pdfFilename" type="text" placeholder="pdf_yyyymmddhhmmss" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-slate-100 focus:border-blue-500 outline-none" />
-            </div>
-
-            <!-- Page Format -->
-            <div>
-              <label class="block text-[11px] font-medium text-slate-400 mb-1">Page Size</label>
-              <select id="pdfPageSize" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-100 focus:border-blue-500 outline-none">
-                <option value="a4" selected>A4 (210 × 297 mm)</option>
-                <option value="letter">US Letter (8.5 × 11 in)</option>
-                <option value="legal">US Legal (8.5 × 14 in)</option>
-                <option value="a5">A5 (148 × 210 mm)</option>
-                <option value="b5">B5 (176 × 250 mm)</option>
-                <option value="card">ID / Credit Card (85.6 × 54 mm)</option>
-                <option value="passport">Passport Photo (35 × 45 mm)</option>
-                <option value="photo4x6">Photo 4×6 (102 × 152 mm)</option>
-                <option value="fit">Fit to Image Aspect</option>
-                <option value="custom">Custom Size (mm)...</option>
-              </select>
-            </div>
-
-            <!-- Page Margins -->
-            <div>
-              <label class="block text-[11px] font-medium text-slate-400 mb-1">Page Margin</label>
-              <select id="pdfMargin" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-xs text-slate-100 focus:border-blue-500 outline-none">
-                <option value="none">None (0 mm)</option>
-                <option value="narrow" selected>Narrow (6 mm)</option>
-                <option value="normal">Normal (12.7 mm)</option>
-                <option value="wide">Wide (25.4 mm)</option>
-                <option value="custom">Custom Margin (mm)...</option>
-              </select>
-            </div>
-
-            <!-- Resolution / Scale -->
-            <div>
-              <div class="flex justify-between text-[11px] mb-1">
-                <span class="text-slate-400 font-medium">Resolution Scale</span>
-                <span id="scaleValLabel" class="text-blue-400 font-semibold">100%</span>
-              </div>
-              <input id="pdfScaleSlider" type="range" min="30" max="100" step="5" value="100" class="w-full" />
-            </div>
-
-            <!-- JPEG Compression Quality -->
-            <div>
-              <div class="flex justify-between text-[11px] mb-1">
-                <span class="text-slate-400 font-medium">Image Quality</span>
-                <span id="qualityValLabel" class="text-blue-400 font-semibold">85%</span>
-              </div>
-              <input id="pdfQualitySlider" type="range" min="20" max="100" step="5" value="85" class="w-full" />
-            </div>
-          </div>
-
-          <!-- Custom Page Size & Custom Margin Inputs (Collapsible) -->
-          <div id="customDimensionsRow" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800/80">
-            <div id="customSizeInputs" class="hidden flex items-center gap-2">
-              <span class="text-[11px] text-slate-400 whitespace-nowrap">Size (mm):</span>
-              <input id="customWidthMm" type="number" min="10" max="2000" value="210" placeholder="Width" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-blue-500" />
-              <span class="text-xs text-slate-500">×</span>
-              <input id="customHeightMm" type="number" min="10" max="2000" value="297" placeholder="Height" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-blue-500" />
-            </div>
-            <div id="customMarginInputs" class="hidden flex items-center gap-2">
-              <span class="text-[11px] text-slate-400 whitespace-nowrap">Margin (mm):</span>
-              <input id="customMarginMm" type="number" min="0" max="150" value="10" placeholder="Margin mm" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-blue-500" />
-            </div>
-          </div>
-
-          <div class="pt-3 border-t border-slate-800 flex flex-wrap items-center justify-between gap-3">
-            <div class="text-xs text-slate-400">
-              Estimated PDF Size: <span id="estSizeLabel" class="text-slate-200 font-semibold">Calculating...</span>
-            </div>
-            <button id="exportPdfBtn" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white text-xs sm:text-sm font-semibold px-5 py-2.5 rounded-xl shadow-lg shadow-emerald-600/20 flex items-center gap-2">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-              </svg>
-              <span>Create & Download PDF</span>
-            </button>
-          </div>
+        <div id="pagesGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4 pb-20">
+          <!-- Page cards injected here -->
         </div>
+      </div>
+
+      <!-- Floating Bottom Action Bar (when pages exist) -->
+      <div id="galleryBottomBar" class="hidden bg-slate-900/90 backdrop-blur border-t border-slate-800 p-3 flex justify-center gap-3 shrink-0">
+        <button onclick="startCamera()" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl flex items-center gap-2 shadow">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+          Scan Page
+        </button>
+        <label class="bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs sm:text-sm font-medium px-4 py-2.5 rounded-xl cursor-pointer flex items-center gap-2 border border-slate-700">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+          Add File
+          <input type="file" id="fileInput2" accept="image/*" multiple class="hidden" />
+        </label>
       </div>
     </section>
 
-    <!-- VIEW 2: CAMERA CAPTURE MODAL -->
-    <section id="cameraView" class="hidden fixed inset-0 z-50 bg-black flex flex-col">
+    <!-- VIEW 2: CAMERA CAPTURE MODAL/VIEW -->
+    <section id="cameraView" class="hidden fixed inset-0 bg-black z-40 flex flex-col">
       <div class="flex items-center justify-between p-4 bg-gradient-to-b from-black/80 to-transparent z-10">
         <button onclick="stopCamera()" class="text-white bg-slate-800/80 px-3 py-1.5 rounded-lg text-xs font-medium">Cancel</button>
-        <div class="flex items-center gap-2">
-          <button id="hdrCamToggleBtn" onclick="toggleCameraHdrMode()" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-amber-500/20 border-amber-400 text-amber-300" title="Multi-frame HDR fusion for sharper text and balanced shadows">
-            HDR Scan: ON
-          </button>
-        </div>
+        <span class="text-xs font-medium text-slate-300">Align document in frame</span>
         <button id="switchCamBtn" class="text-white bg-slate-800/80 p-2 rounded-lg" title="Switch Camera">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
         </button>
@@ -223,9 +146,6 @@
         <video id="cameraVideo" autoplay playsinline class="w-full h-full object-contain"></video>
         <!-- Subtle alignment guide overlay -->
         <div class="absolute inset-8 border-2 border-dashed border-blue-400/40 rounded-xl pointer-events-none"></div>
-        <div id="hdrCaptureStatus" class="hidden absolute bottom-4 bg-slate-900/90 border border-amber-400/50 text-amber-300 text-xs px-3 py-1.5 rounded-full shadow-lg">
-          Capturing HDR burst...
-        </div>
       </div>
       <div class="p-6 bg-gradient-to-t from-black/90 to-transparent flex items-center justify-center">
         <button id="captureBtn" class="w-16 h-16 rounded-full bg-white border-4 border-slate-400 active:scale-95 transition shadow-xl flex items-center justify-center">
@@ -235,87 +155,65 @@
     </section>
 
     <!-- VIEW 3: PAGE EDITOR (PERSPECTIVE CROP & IMAGE ADJUSTMENTS) -->
-    <section id="editorView" class="hidden fixed inset-0 z-40 bg-slate-950 flex flex-col">
+    <section id="editorView" class="hidden fixed inset-0 bg-slate-950 z-30 flex flex-col">
       <!-- Editor Top Bar -->
-      <div class="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2.5 flex items-center justify-between gap-2">
-        <button onclick="closeEditor(false)" class="text-slate-300 hover:text-white text-xs sm:text-sm font-medium px-2.5 py-1.5 rounded-lg bg-slate-800">
-          Cancel
-        </button>
-
-        <!-- Mode Switcher Tabs: Crop | Tone & Color | Clarity & Detail -->
-        <div class="flex bg-slate-950 p-1 rounded-xl border border-slate-800 overflow-x-auto no-scrollbar">
-          <button id="tabCropBtn" onclick="switchEditorTab('crop')" class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition whitespace-nowrap">
-            Crop
-          </button>
-          <button id="tabAdjustBtn" onclick="switchEditorTab('adjust')" class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition whitespace-nowrap">
-            Tone & Color
-          </button>
-          <button id="tabDetailBtn" onclick="switchEditorTab('detail')" class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition whitespace-nowrap">
-            Clarity & Detail
-          </button>
-        </div>
-
-        <div class="flex items-center gap-1.5">
-          <button id="undoEditorBtn" onclick="undoEditor()" disabled class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 transition" title="Undo (Ctrl+Z)">
+      <div class="bg-slate-900 border-b border-slate-800 px-3 sm:px-4 py-2.5 flex items-center justify-between shrink-0 gap-2">
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button onclick="closeEditor(false)" class="text-slate-300 hover:text-white text-xs sm:text-sm px-2.5 py-1.5 rounded-lg bg-slate-800">Cancel</button>
+          <button id="undoBtn" onclick="undoEditor()" disabled class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200" title="Undo (Ctrl+Z)">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"></path></svg>
           </button>
-          <button id="redoEditorBtn" onclick="redoEditor()" disabled class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200 transition" title="Redo (Ctrl+Y)">
+          <button id="redoBtn" onclick="redoEditor()" disabled class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-35 text-slate-200" title="Redo (Ctrl+Y)">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 10h-10a8 8 0 00-8 8v2M21 10l-6 6m6-6l-6-6"></path></svg>
           </button>
-          <button onclick="closeEditor(true)" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-semibold px-3.5 py-1.5 rounded-lg shadow">
-            Done
-          </button>
         </div>
+        <div class="flex bg-slate-800 p-0.5 rounded-lg overflow-x-auto no-scrollbar">
+          <button id="tabCropBtn" onclick="switchEditorTab('crop')" class="px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium bg-blue-600 text-white transition whitespace-nowrap">Crop</button>
+          <button id="tabAdjustBtn" onclick="switchEditorTab('adjust')" class="px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white transition whitespace-nowrap">Tone & Color</button>
+          <button id="tabDetailBtn" onclick="switchEditorTab('detail')" class="px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white transition whitespace-nowrap">Clarity & Detail</button>
+        </div>
+        <button onclick="closeEditor(true)" class="bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-medium px-3.5 py-1.5 rounded-lg shadow shrink-0">Done</button>
       </div>
 
-      <!-- Main Editor Canvas Area + Controls -->
-      <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
-        <!-- Interactive Canvas Viewport -->
-        <div id="canvasViewport" class="relative flex-1 bg-slate-950 flex items-center justify-center p-2 overflow-hidden touch-none">
-          <canvas id="editorCanvas" class="max-w-full max-h-full rounded-lg shadow-2xl"></canvas>
+      <!-- Editor Workspace -->
+      <div class="flex-1 flex flex-col md:flex-row overflow-hidden">
+        <!-- Interactive Canvas Area -->
+        <div id="canvasWrapper" class="flex-1 bg-slate-950 relative flex items-center justify-center p-4 overflow-hidden">
+          <canvas id="editorCanvas" class="shadow-2xl rounded"></canvas>
 
-          <!-- Magnified Anchor Loupe (Visible while dragging a crop corner) -->
-          <div id="anchorLoupeWrap" class="hidden absolute top-3 left-3 z-20 pointer-events-none flex flex-col items-center">
-            <canvas id="anchorLoupeCanvas" width="128" height="128" class="w-28 h-28 sm:w-32 sm:h-32 rounded-2xl border-2 border-blue-400 shadow-2xl bg-slate-900"></canvas>
-            <span class="mt-1 px-2 py-0.5 rounded bg-slate-900/90 text-[10px] font-semibold text-blue-300 border border-slate-700">Anchor Zoom</span>
+          <!-- Magnifier Loupe Box when dragging anchor -->
+          <div id="magnifierBox" class="hidden absolute top-3 left-3 w-[7.5rem] h-[7.5rem] rounded-xl border-2 border-blue-400 bg-slate-900 shadow-2xl overflow-hidden pointer-events-none z-20">
+            <canvas id="magnifierCanvas" width="140" height="140" class="w-full h-full"></canvas>
           </div>
 
-          <!-- Zoom Controls Overlay (Supports buttons, wheel & two-finger touch pinch up to 800%) -->
-          <div class="absolute bottom-3 right-3 z-20 flex items-center gap-1 bg-slate-900/90 backdrop-blur border border-slate-700/80 rounded-xl p-1 shadow-xl">
-            <button type="button" onclick="adjustEditorZoom(-0.25)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 font-bold text-sm flex items-center justify-center" title="Zoom Out">−</button>
-            <span id="zoomLevelLabel" class="px-2 text-[11px] font-semibold text-slate-200 min-w-[3.2rem] text-center">100%</span>
-            <button type="button" onclick="adjustEditorZoom(0.25)" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-slate-100 font-bold text-sm flex items-center justify-center" title="Zoom In">+</button>
-            <button type="button" onclick="resetEditorZoom()" class="px-2 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 active:scale-95 text-[11px] font-medium text-blue-400">Fit</button>
+          <!-- Zoom Controls Overlay (Crop & Adjust) -->
+          <div class="absolute bottom-3 right-3 bg-slate-900/90 backdrop-blur border border-slate-700 rounded-xl p-1 flex items-center gap-1 shadow-lg z-20">
+            <button onclick="changeEditorZoom(-0.25)" class="w-[1.85rem] h-[1.85rem] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center" title="Zoom Out">−</button>
+            <span id="zoomLevelLabel" class="text-[0.7rem] font-mono text-slate-300 px-1.5 min-w-[2.8rem] text-center">100%</span>
+            <button onclick="changeEditorZoom(0.25)" class="w-[1.85rem] h-[1.85rem] rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm flex items-center justify-center" title="Zoom In">+</button>
+            <button onclick="resetEditorView()" class="px-2 h-[1.85rem] rounded-lg bg-slate-800 hover:bg-slate-700 text-[0.7rem] text-blue-400 font-medium" title="Reset Zoom">Fit</button>
           </div>
         </div>
 
-        <!-- Right/Bottom Tool Panel -->
-        <div class="w-full lg:w-96 bg-slate-900 border-t lg:border-t-0 lg:border-l border-slate-800 flex flex-col max-h-[46vh] lg:max-h-none">
-
+        <!-- Right/Bottom Controls Panel -->
+        <div class="w-full md:w-[20rem] bg-slate-900 border-t md:border-t-0 md:border-l border-slate-800 flex flex-col shrink-0 max-h-[45vh] md:max-h-full">
+          
           <!-- CROP CONTROLS -->
           <div id="cropControls" class="p-4 flex flex-col gap-3 overflow-y-auto">
-            <p class="text-xs text-slate-400 leading-relaxed">
-              Drag the 4 corner handles to align with document edges (use the top-left loupe for precision), or pinch/use zoom controls to inspect details.
-            </p>
+            <p class="text-xs text-slate-400">Drag the 4 corner handles to align with document edges.</p>
             <div class="grid grid-cols-2 gap-2">
-              <button onclick="runAutoDetectOnCurrent()" class="bg-blue-600/20 hover:bg-blue-600/30 text-blue-400 border border-blue-500/30 text-xs font-medium py-2 px-3 rounded-lg flex items-center justify-center gap-1.5">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+              <button onclick="runAutoDetect()" class="bg-slate-800 hover:bg-slate-700 text-blue-400 text-xs font-medium py-2.5 px-3 rounded-lg border border-slate-700 flex items-center justify-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
                 Auto Detect
               </button>
-              <button onclick="resetCropFull()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2 px-3 rounded-lg border border-slate-700">
-                Full Image
+              <button onclick="resetCropCorners()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2.5 px-3 rounded-lg border border-slate-700">
+                Full Frame
               </button>
               <button onclick="rotateCurrentImage(-90)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2 px-3 rounded-lg border border-slate-700">
                 Rotate Left 90°
               </button>
               <button onclick="rotateCurrentImage(90)" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2 px-3 rounded-lg border border-slate-700">
                 Rotate Right 90°
-              </button>
-              <button onclick="flipCurrentImage('h')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2 px-3 rounded-lg border border-slate-700">
-                Flip Horizontal
-              </button>
-              <button onclick="flipCurrentImage('v')" class="bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium py-2 px-3 rounded-lg border border-slate-700">
-                Flip Vertical
               </button>
             </div>
           </div>
@@ -326,7 +224,6 @@
             <div class="p-3 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
               <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
                 <button onclick="applyPreset('original')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-medium whitespace-nowrap border border-slate-700">Original</button>
-                <button onclick="applyPreset('hdrScan')" class="px-2.5 py-1 rounded bg-amber-500/20 text-amber-300 hover:bg-amber-500/30 text-[11px] font-semibold whitespace-nowrap border border-amber-400/40">HDR Scan</button>
                 <button onclick="applyPreset('docColor')" class="px-2.5 py-1 rounded bg-blue-600/20 text-blue-400 hover:bg-blue-600/30 text-[11px] font-medium whitespace-nowrap border border-blue-500/30">Magic Color</button>
                 <button onclick="applyPreset('cleanDoc')" class="px-2.5 py-1 rounded bg-emerald-600/20 text-emerald-400 hover:bg-emerald-600/30 text-[11px] font-medium whitespace-nowrap border border-emerald-500/30">Whiteboard / Clean</button>
                 <button onclick="applyPreset('docBW')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-medium whitespace-nowrap border border-slate-700">B&W Crisp</button>
@@ -336,47 +233,143 @@
             </div>
 
             <!-- Tone & Color Sliders List -->
-            <div id="toneSlidersContainer" class="p-4 space-y-3.5 overflow-y-auto flex-1"></div>
+            <div id="toneSlidersContainer" class="p-4 flex-1 overflow-y-auto space-y-3.5">
+              <!-- Sliders dynamically generated via JS -->
+            </div>
           </div>
 
-          <!-- CLARITY & DETAIL CONTROLS (SEPARATE TAB) -->
+          <!-- CLARITY & DETAIL ADJUSTMENTS CONTROLS -->
           <div id="detailControls" class="hidden flex-1 flex flex-col overflow-hidden">
-            <div class="px-4 py-2.5 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
-              <span class="text-[11px] text-slate-400">Micro-contrast, edge crispness & noise cleanup</span>
-              <div class="flex items-center gap-2 shrink-0">
-                <button onclick="applyAdjustmentsToAllPages()" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium shadow" title="Copy current tone & clarity settings to all pages">Apply to All</button>
-                <button onclick="resetDetailSliders()" class="text-[11px] text-blue-400 hover:text-blue-300 font-medium">Reset</button>
+            <div class="p-3 border-b border-slate-800 flex items-center justify-between gap-2 shrink-0">
+              <span class="text-[11px] text-slate-400">Edge & Texture Enhancement</span>
+              <div class="flex items-center gap-2">
+                <button onclick="applyAdjustmentsToAllPages()" class="px-2 py-0.5 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-medium whitespace-nowrap shadow">Apply to All</button>
+                <button onclick="resetDetailAdjustments()" class="text-[11px] text-blue-400 hover:text-blue-300">Reset</button>
               </div>
             </div>
-            <div id="detailSlidersContainer" class="p-4 space-y-3.5 overflow-y-auto flex-1"></div>
+            <!-- Detail & Clarity Sliders List -->
+            <div id="detailSlidersContainer" class="p-4 flex-1 overflow-y-auto space-y-3.5">
+              <!-- Sliders dynamically generated via JS -->
+            </div>
           </div>
 
         </div>
       </div>
     </section>
+
+    <!-- VIEW 4: PDF EXPORT SETTINGS MODAL -->
+    <section id="exportModal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 overflow-y-auto">
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-5 shadow-2xl my-auto">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="text-base font-semibold text-white">Export PDF Settings</h3>
+          <button onclick="closeExportModal()" class="text-slate-400 hover:text-white">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+          </button>
+        </div>
+
+        <div class="space-y-3.5 text-xs">
+          <div>
+            <label class="block text-slate-400 mb-1">Document Filename</label>
+            <input type="text" id="pdfFilename" value="Scanned_Document" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none focus:border-blue-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-slate-400 mb-1">Page Size</label>
+              <select id="pdfPageSize" onchange="handlePageSizeChange()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-slate-100 focus:outline-none">
+                <option value="a4">A4 (210 × 297 mm)</option>
+                <option value="letter">US Letter (8.5 × 11 in)</option>
+                <option value="legal">US Legal (8.5 × 14 in)</option>
+                <option value="a5">A5 (148 × 210 mm)</option>
+                <option value="b5">B5 (176 × 250 mm)</option>
+                <option value="id_card">ID / Credit Card (85.6 × 54 mm)</option>
+                <option value="passport">Passport Photo (35 × 45 mm)</option>
+                <option value="photo_4x6">Photo 4 × 6 in</option>
+                <option value="fit">Fit to Image</option>
+                <option value="custom">Custom Size (mm)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Page Margins</label>
+              <select id="pdfMargin" onchange="handleMarginChange()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-2 text-slate-100 focus:outline-none">
+                <option value="none">None (0 mm)</option>
+                <option value="narrow" selected>Narrow (6 mm)</option>
+                <option value="normal">Normal (12.7 mm)</option>
+                <option value="wide">Wide (25.4 mm)</option>
+                <option value="custom">Custom Margin (mm)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Custom Page Size Inputs (Hidden unless 'custom' selected) -->
+          <div id="customSizeBox" class="hidden grid grid-cols-2 gap-3 bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+            <div>
+              <label class="block text-slate-400 mb-1">Width (mm)</label>
+              <input type="number" id="customWidthMm" value="210" min="10" max="2000" onchange="estimatePdfSize()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-slate-100" />
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Height (mm)</label>
+              <input type="number" id="customHeightMm" value="297" min="10" max="2000" onchange="estimatePdfSize()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-slate-100" />
+            </div>
+          </div>
+
+          <!-- Custom Margin Input (Hidden unless 'custom' selected) -->
+          <div id="customMarginBox" class="hidden bg-slate-950/70 p-2.5 rounded-lg border border-slate-800">
+            <label class="block text-slate-400 mb-1">Margin All Sides (mm)</label>
+            <input type="number" id="customMarginMm" value="10" min="0" max="150" onchange="estimatePdfSize()" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-slate-100" />
+          </div>
+
+          <div>
+            <label class="block text-slate-400 mb-1">Resolution / DPI Scale</label>
+            <select id="pdfResolution" onchange="estimatePdfSize()" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-slate-100 focus:outline-none">
+              <option value="1.0">High (100% Original)</option>
+              <option value="0.75" selected>Medium (75% Balanced)</option>
+              <option value="0.5">Compact (50% Small File)</option>
+            </select>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-slate-400 mb-1">
+              <span>JPEG Compression Quality</span>
+              <span id="qualityValLabel" class="text-blue-400 font-medium">80%</span>
+            </div>
+            <input type="range" id="pdfQuality" min="20" max="100" value="80" oninput="document.getElementById('qualityValLabel').innerText = this.value + '%'; estimatePdfSize();" class="w-full" />
+          </div>
+
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3 flex items-center justify-between">
+            <span class="text-slate-400">Estimated PDF Size:</span>
+            <span id="estimatedSizeLabel" class="font-semibold text-emerald-400">Calculating...</span>
+          </div>
+
+          <button id="generatePdfBtn" onclick="buildAndDownloadPDF()" class="w-full bg-blue-600 hover:bg-blue-500 text-white font-medium py-3 rounded-xl shadow-lg transition flex items-center justify-center gap-2 text-sm">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+            Download PDF Now
+          </button>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- NON-BLOCKING TOAST MESSAGE BOX -->
-  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-slate-800 border border-slate-700 text-slate-100 text-xs font-medium px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
-
+  <!-- CORE OFFLINE APPLICATION SCRIPT -->
   <script>
     /**
      * ============================================================================
-     * 1. APPLICATION STATE & ADJUSTMENT DEFINITIONS
+     * 1. APPLICATION STATE & DATA STRUCTURES
      * ============================================================================
      */
     const state = {
-      pages: [], // { id, originalCanvas, corners: [{x,y}x4], adjustments: {...}, processedDataUrl }
+      pages: [], // Array of Page objects: { id, originalCanvas, corners, adjustments, processedDataUrl }
+      firstImportedName: '',
       editingIndex: -1,
-      editorTab: 'crop', // 'crop' | 'adjust' | 'detail'
+      activeTab: 'crop', // 'crop' | 'adjust' | 'detail'
       workingCanvas: null,
-      corners: [],
+      corners: [], // 4 normalized points [{x,y}, {x,y}, {x,y}, {x,y}] -> TL, TR, BR, BL
       adjustments: {},
       draggingCornerIndex: -1,
       dragSrcIndex: -1,
       cameraStream: null,
       facingMode: 'environment',
-      cameraHdrMode: true,
       // Editor viewport zoom & pan state
       zoom: 1,
       panX: 0,
@@ -386,13 +379,13 @@
       panStartY: 0,
       pinchStartDist: 0,
       pinchStartZoom: 1,
-      // Performance caches & render scheduling
+      // Performance caches for smooth 60fps editing at up to 800% zoom
       cachedWarpedCanvas: null,
       cachedWarpedDirty: true,
-      cachedPreviewCanvas: null,
       cachedPreviewKey: '',
-      renderScheduled: false,
-      // Editor undo/redo history stack
+      cachedPreviewImgData: null,
+      rafPending: false,
+      // Undo/Redo history stack for active editor session
       history: [],
       historyIndex: -1
     };
@@ -402,7 +395,7 @@
       // Tone & Color Tab (Paper Whitening at top; distinct curves for Brightness, Exposure, Contrast & Shadows)
       { key: 'paperWhite',   tab: 'adjust', label: 'Paper Whitening',  min: 0,    max: 100, step: 1,    def: 0 },
       { key: 'brightness',   tab: 'adjust', label: 'Brightness',       min: -100, max: 100, step: 1,    def: 0 },
-      { key: 'exposure',     tab: 'adjust', label: 'Exposure (EV)',    min: -1,   max: 1,   step: 0.01, def: 0 },
+      { key: 'exposure',     tab: 'adjust', label: 'Exposure (EV)',    min: -2,   max: 2,   step: 0.05, def: 0 },
       { key: 'contrast',     tab: 'adjust', label: 'Contrast',         min: -100, max: 100, step: 1,    def: 0 },
       { key: 'shadows',      tab: 'adjust', label: 'Shadows',          min: -100, max: 100, step: 1,    def: 0 },
       { key: 'blacks',       tab: 'adjust', label: 'Blacks',           min: -100, max: 100, step: 1,    def: 0 },
@@ -418,109 +411,26 @@
 
     function getDefaultAdjustments() {
       const obj = {};
-      ADJUSTMENT_SPECS.forEach(s => obj[s.key] = s.def);
+      ADJUSTMENT_SPECS.forEach(s => (obj[s.key] = s.def));
       return obj;
     }
 
-    // Accidental page refresh / tab close guard when document pages exist
-    window.addEventListener('beforeunload', (e) => {
-      if (state.pages.length > 0) {
-        e.preventDefault();
-        e.returnValue = '';
-      }
-    });
-
     function showToast(msg) {
-      const box = document.getElementById('toastBox');
-      box.textContent = msg;
-      box.classList.remove('opacity-0');
-      clearTimeout(box._timer);
-      box._timer = setTimeout(() => box.classList.add('opacity-0'), 2400);
-    }
-
-    function formatTimestamp() {
-      const d = new Date();
-      const pad = n => String(n).padStart(2, '0');
-      return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
-    }
-
-    function sanitizeBaseName(filename) {
-      return filename.replace(/\.[^/.]+$/, '').replace(/[^a-zA-Z0-9_-]+/g, '_').replace(/^_+|_+$/g, '');
-    }
-
-    function ensureDefaultPdfFilename(firstImportedName) {
-      const input = document.getElementById('pdfFilename');
-      if (!input.dataset.userEdited) {
-        const ts = formatTimestamp();
-        if (firstImportedName) {
-          const clean = sanitizeBaseName(firstImportedName);
-          input.value = clean ? `${clean}_pdf_${ts}` : `pdf_${ts}`;
-        } else if (!input.value) {
-          input.value = `pdf_${ts}`;
-        }
-      }
-    }
-
-    document.getElementById('pdfFilename').addEventListener('input', (e) => {
-      e.target.dataset.userEdited = e.target.value.trim() ? 'true' : '';
-    });
-
-    // Build adjustment sliders dynamically into their respective tab containers
-    function initSlidersUI() {
-      const toneContainer = document.getElementById('toneSlidersContainer');
-      const detailContainer = document.getElementById('detailSlidersContainer');
-      toneContainer.innerHTML = '';
-      detailContainer.innerHTML = '';
-
-      ADJUSTMENT_SPECS.forEach(spec => {
-        const row = document.createElement('div');
-        row.className = 'space-y-1';
-        row.innerHTML = `
-          <div class="flex justify-between items-center text-xs">
-            <span class="text-slate-300 font-medium">${spec.label}</span>
-            <div class="flex items-center gap-1.5">
-              <span id="val_${spec.key}" class="text-blue-400 font-semibold tabular-nums min-w-[2.4rem] text-right">${spec.def}</span>
-              <button type="button" onclick="resetSingleAdjustment('${spec.key}')" class="p-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition" title="Reset ${spec.label}">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9"></path></svg>
-              </button>
-            </div>
-          </div>
-          <input id="slider_${spec.key}" type="range" min="${spec.min}" max="${spec.max}" step="${spec.step}" value="${spec.def}" class="w-full" />
-        `;
-        (spec.tab === 'detail' ? detailContainer : toneContainer).appendChild(row);
-
-        const slider = row.querySelector('input');
-        slider.addEventListener('input', () => {
-          const val = parseFloat(slider.value);
-          state.adjustments[spec.key] = val;
-          document.getElementById(`val_${spec.key}`).textContent = spec.step < 1 ? val.toFixed(2) : val;
-          scheduleEditorRender();
-        });
-        slider.addEventListener('change', () => {
-          pushEditorHistory();
-        });
-      });
-    }
-
-    function resetSingleAdjustment(key) {
-      const spec = ADJUSTMENT_SPECS.find(s => s.key === key);
-      if (!spec) return;
-      state.adjustments[key] = spec.def;
-      syncSlidersToState();
-      pushEditorHistory();
-      scheduleEditorRender();
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('opacity-0'), 2400);
     }
 
     /**
      * ============================================================================
-     * 2. CAMERA & FILE IMPORT HANDLERS
+     * 2. CAMERA CAPTURE & FILE IMPORT
      * ============================================================================
      */
     async function startCamera() {
       try {
-        if (state.cameraStream) {
-          state.cameraStream.getTracks().forEach(t => t.stop());
-        }
+        stopCamera();
         const stream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: state.facingMode, width: { ideal: 1920 }, height: { ideal: 1080 } },
           audio: false
@@ -530,118 +440,51 @@
         video.srcObject = stream;
         document.getElementById('cameraView').classList.remove('hidden');
       } catch (err) {
-        showToast('Camera unavailable or permission denied. Use Import instead.');
+        showToast('Camera unavailable — please import an image instead.');
       }
     }
 
     function stopCamera() {
       if (state.cameraStream) {
-        state.cameraStream.getTracks().forEach(t => t.stop());
+        state.cameraStream.getTracks().forEach(tr => tr.stop());
         state.cameraStream = null;
       }
       document.getElementById('cameraView').classList.add('hidden');
     }
 
-    document.getElementById('openCameraBtn').addEventListener('click', startCamera);
     document.getElementById('switchCamBtn').addEventListener('click', () => {
       state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
       startCamera();
     });
 
-    function toggleCameraHdrMode() {
-      state.cameraHdrMode = !state.cameraHdrMode;
-      const btn = document.getElementById('hdrCamToggleBtn');
-      if (state.cameraHdrMode) {
-        btn.textContent = 'HDR Scan: ON';
-        btn.className = 'px-2.5 py-1 rounded-lg text-xs font-semibold border transition bg-amber-500/20 border-amber-400 text-amber-300';
-      } else {
-        btn.textContent = 'HDR Scan: OFF';
-        btn.className = 'px-2.5 py-1 rounded-lg text-xs font-medium border transition bg-slate-800/80 border-slate-700 text-slate-300';
-      }
-    }
-
-    function captureHdrBurstFromVideo(video) {
-      return new Promise(resolve => {
-        const w = video.videoWidth;
-        const h = video.videoHeight;
-        const statusEl = document.getElementById('hdrCaptureStatus');
-        statusEl.classList.remove('hidden');
-
-        const frames = [];
-        const captureFrame = () => {
-          const c = document.createElement('canvas');
-          c.width = w;
-          c.height = h;
-          c.getContext('2d').drawImage(video, 0, 0, w, h);
-          frames.push(c.getContext('2d').getImageData(0, 0, w, h).data);
-          if (frames.length < 3) {
-            setTimeout(captureFrame, 55);
-          } else {
-            // Mertens-style exposure & local-detail fusion across 3 burst frames
-            const outCanvas = document.createElement('canvas');
-            outCanvas.width = w;
-            outCanvas.height = h;
-            const outCtx = outCanvas.getContext('2d');
-            const outImg = outCtx.createImageData(w, h);
-            const out = outImg.data;
-            const f0 = frames[0], f1 = frames[1], f2 = frames[2];
-
-            for (let i = 0; i < out.length; i += 4) {
-              const r = (f0[i] + f1[i] + f2[i]) / 3;
-              const g = (f0[i + 1] + f1[i + 1] + f2[i + 1]) / 3;
-              const b = (f0[i + 2] + f1[i + 2] + f2[i + 2]) / 3;
-
-              const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-              const shadowLift = lum < 0.55 ? Math.pow(1 - lum / 0.55, 1.7) * 38 : 0;
-              const highlightCompress = lum > 0.72 ? (lum - 0.72) * 28 : 0;
-              const delta = shadowLift - highlightCompress;
-
-              out[i]     = Math.max(0, Math.min(255, r + delta));
-              out[i + 1] = Math.max(0, Math.min(255, g + delta));
-              out[i + 2] = Math.max(0, Math.min(255, b + delta));
-              out[i + 3] = 255;
-            }
-            outCtx.putImageData(outImg, 0, 0);
-            statusEl.classList.add('hidden');
-            resolve(outCanvas);
-          }
-        };
-        captureFrame();
-      });
-    }
-
-    document.getElementById('captureBtn').addEventListener('click', async () => {
+    document.getElementById('captureBtn').addEventListener('click', () => {
       const video = document.getElementById('cameraVideo');
       if (!video.videoWidth) return;
-      if (state.cameraHdrMode) {
-        const hdrCanvas = await captureHdrBurstFromVideo(video);
-        stopCamera();
-        addNewPageFromCanvas(hdrCanvas, true, true);
-      } else {
-        const canvas = document.createElement('canvas');
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        canvas.getContext('2d').drawImage(video, 0, 0);
-        stopCamera();
-        addNewPageFromCanvas(canvas, true, false);
-      }
+      const canvas = document.createElement('canvas');
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext('2d').drawImage(video, 0, 0);
+      stopCamera();
+      addNewPageFromCanvas(canvas, true);
     });
 
-    function handleFiles(fileList) {
-      const files = Array.from(fileList).filter(f => f.type.startsWith('image/'));
-      if (!files.length) return;
-      if (state.pages.length === 0) {
-        ensureDefaultPdfFilename(files[0].name);
-      }
-      files.forEach((file, idx) => {
+    function handleFiles(files) {
+      if (!files || !files.length) return;
+      Array.from(files).forEach((file, idx) => {
+        if (!file.type.startsWith('image/')) return;
+        if (state.pages.length === 0 && !state.firstImportedName && idx === 0) {
+          const baseName = file.name.replace(/\.[^/.]+$/, '').trim();
+          state.firstImportedName = baseName.replace(/[^a-zA-Z0-9_-]+/g, '_');
+        }
         const reader = new FileReader();
-        reader.onload = ev => {
+        reader.onload = e => {
           const img = new Image();
           img.onload = () => {
-            const maxDim = 2200;
-            let w = img.width, h = img.height;
-            if (w > maxDim || h > maxDim) {
-              const ratio = Math.min(maxDim / w, maxDim / h);
+            const MAX_DIM = 2200;
+            let w = img.width;
+            let h = img.height;
+            if (Math.max(w, h) > MAX_DIM) {
+              const ratio = MAX_DIM / Math.max(w, h);
               w = Math.round(w * ratio);
               h = Math.round(h * ratio);
             }
@@ -649,9 +492,9 @@
             canvas.width = w;
             canvas.height = h;
             canvas.getContext('2d').drawImage(img, 0, 0, w, h);
-            addNewPageFromCanvas(canvas, files.length === 1 && idx === 0);
+            addNewPageFromCanvas(canvas, false);
           };
-          img.src = ev.target.result;
+          img.src = e.target.result;
         };
         reader.readAsDataURL(file);
       });
@@ -666,17 +509,9 @@
       e.target.value = '';
     });
 
-    function addNewPageFromCanvas(canvas, openImmediately, applyHdrPreset = false) {
+    function addNewPageFromCanvas(canvas, openImmediately) {
       const corners = detectDocumentCorners(canvas);
       const adjustments = getDefaultAdjustments();
-      if (applyHdrPreset) {
-        adjustments.paperWhite = 32;
-        adjustments.shadows = 28;
-        adjustments.contrast = 22;
-        adjustments.clarity = 36;
-        adjustments.detail = 28;
-        adjustments.sharpness = 45;
-      }
       const warped = perspectiveWarp(canvas, corners);
       const processed = applyImageAdjustments(warped, adjustments);
 
@@ -699,15 +534,14 @@
 
     /**
      * ============================================================================
-     * 3. MULTI-STAGE DOCUMENT DETECTION (UNIFORM-COLOR QUAD + CORNER FIT)
+     * 3. HYBRID WHITE-PAPER + SOBEL DOCUMENT EDGE DETECTION
      * ============================================================================
      */
     function detectDocumentCorners(srcCanvas) {
-      const targetW = 300;
+      const targetW = 180;
       const scale = targetW / srcCanvas.width;
       const w = targetW;
-      const h = Math.max(100, Math.round(srcCanvas.height * scale));
-      const total = w * h;
+      const h = Math.max(60, Math.round(srcCanvas.height * scale));
 
       const tmp = document.createElement('canvas');
       tmp.width = w;
@@ -716,177 +550,109 @@
       ctx.drawImage(srcCanvas, 0, 0, w, h);
       const imgData = ctx.getImageData(0, 0, w, h).data;
 
-      // 1. Sample outer border ring to estimate background table/surface color
-      let bgR = 0, bgG = 0, bgB = 0, bgCount = 0;
-      const borderBand = Math.max(4, Math.round(Math.min(w, h) * 0.04));
-      for (let y = 0; y < h; y++) {
-        for (let x = 0; x < w; x++) {
-          if (x < borderBand || x >= w - borderBand || y < borderBand || y >= h - borderBand) {
-            const idx = (y * w + x) * 4;
-            bgR += imgData[idx];
-            bgG += imgData[idx + 1];
-            bgB += imgData[idx + 2];
-            bgCount++;
-          }
-        }
-      }
-      bgR /= Math.max(1, bgCount);
-      bgG /= Math.max(1, bgCount);
-      bgB /= Math.max(1, bgCount);
-      const bgLum = 0.299 * bgR + 0.587 * bgG + 0.114 * bgB;
-
-      // 2. Compute hybrid whiteness + background-contrast score for every pixel
-      const docScore = new Float32Array(total);
-      const lumMap = new Float32Array(total);
-      const hist = new Uint32Array(256);
-
-      for (let i = 0; i < total; i++) {
+      const gray = new Float32Array(w * h);
+      const paperScore = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
         const r = imgData[i * 4];
         const g = imgData[i * 4 + 1];
         const b = imgData[i * 4 + 2];
         const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-        lumMap[i] = lum;
-        const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-        const colorDist = Math.hypot(r - bgR, g - bgG, b - bgB) * 0.577;
-
-        const paperLikelihood = Math.max(0, lum - chroma * 0.45);
-        const bgContrast = bgLum < 175 ? Math.max(0, lum - bgLum) * 0.7 + colorDist * 0.45 : colorDist * 0.95;
-        const score = Math.max(0, Math.min(255, paperLikelihood * 0.58 + bgContrast * 0.6));
-        docScore[i] = score;
-        hist[score | 0]++;
+        gray[i] = lum;
+        const maxC = Math.max(r, g, b);
+        const minC = Math.min(r, g, b);
+        const sat = maxC > 0 ? (maxC - minC) / maxC : 0;
+        const brightnessFactor = Math.max(0, (lum - 125) / 130);
+        const lowSatFactor = Math.max(0, 1 - sat * 2.4);
+        paperScore[i] = brightnessFactor * lowSatFactor * 255;
       }
 
-      // 3. Otsu automatic threshold to separate document sheet from background
-      let sumAll = 0;
-      for (let i = 0; i < 256; i++) sumAll += i * hist[i];
-      let sumB = 0, wB = 0, maxVar = -1, otsuThresh = 128;
-      for (let t = 0; t < 256; t++) {
-        wB += hist[t];
-        if (wB === 0) continue;
-        const wF = total - wB;
-        if (wF === 0) break;
-        sumB += t * hist[t];
-        const mB = sumB / wB;
-        const mF = (sumAll - sumB) / wF;
-        const betweenVar = wB * wF * (mB - mF) * (mB - mF);
-        if (betweenVar > maxVar) {
-          maxVar = betweenVar;
-          otsuThresh = t;
-        }
-      }
-
-      // 4. Binary mask + separable morphological closing (dilate then erode) to fill text/diagrams
-      const mask = new Uint8Array(total);
-      for (let i = 0; i < total; i++) {
-        mask[i] = docScore[i] >= otsuThresh ? 1 : 0;
-      }
-
-      const R = 5;
-      const dilH = new Uint8Array(total);
-      const dilV = new Uint8Array(total);
-      const eroH = new Uint8Array(total);
-      const closed = new Uint8Array(total);
-
-      for (let y = 0; y < h; y++) {
-        const row = y * w;
-        for (let x = 0; x < w; x++) {
-          let any = 0;
-          const x0 = Math.max(0, x - R), x1 = Math.min(w - 1, x + R);
-          for (let nx = x0; nx <= x1; nx++) { if (mask[row + nx]) { any = 1; break; } }
-          dilH[row + x] = any;
-        }
-      }
-      for (let y = 0; y < h; y++) {
-        const y0 = Math.max(0, y - R), y1 = Math.min(h - 1, y + R);
-        for (let x = 0; x < w; x++) {
-          let any = 0;
-          for (let ny = y0; ny <= y1; ny++) { if (dilH[ny * w + x]) { any = 1; break; } }
-          dilV[y * w + x] = any;
-        }
-      }
-      for (let y = 0; y < h; y++) {
-        const row = y * w;
-        for (let x = 0; x < w; x++) {
-          let all = 1;
-          const x0 = Math.max(0, x - R), x1 = Math.min(w - 1, x + R);
-          for (let nx = x0; nx <= x1; nx++) { if (!dilV[row + nx]) { all = 0; break; } }
-          eroH[row + x] = all;
-        }
-      }
-      for (let y = 0; y < h; y++) {
-        const y0 = Math.max(0, y - R), y1 = Math.min(h - 1, y + R);
-        for (let x = 0; x < w; x++) {
-          let all = 1;
-          for (let ny = y0; ny <= y1; ny++) { if (!eroH[ny * w + x]) { all = 0; break; } }
-          closed[y * w + x] = all;
-        }
-      }
-
-      // 5. Find largest central connected component with uniform paper/surface coloring
-      const visited = new Uint8Array(total);
-      const queue = new Int32Array(total);
-      let bestComp = null;
-      let bestWeight = 0;
-      let bestCx = w * 0.5, bestCy = h * 0.5;
-
-      for (let y = 2; y < h - 2; y++) {
-        for (let x = 2; x < w - 2; x++) {
-          const startIdx = y * w + x;
-          if (!closed[startIdx] || visited[startIdx]) continue;
-          let head = 0, tail = 0;
-          queue[tail++] = startIdx;
-          visited[startIdx] = 1;
-          const compPixels = [];
-          let sumX = 0, sumY = 0;
-          let sumR = 0, sumG = 0, sumB = 0;
-
-          while (head < tail) {
-            const curr = queue[head++];
-            const cx = curr % w;
-            const cy = (curr / w) | 0;
-            compPixels.push(curr);
-            sumX += cx;
-            sumY += cy;
-            const pOff = curr * 4;
-            sumR += imgData[pOff];
-            sumG += imgData[pOff + 1];
-            sumB += imgData[pOff + 2];
-
-            const neighbors = [curr - 1, curr + 1, curr - w, curr + w];
-            for (let n = 0; n < 4; n++) {
-              const nIdx = neighbors[n];
-              if (nIdx >= 0 && nIdx < total && !visited[nIdx] && closed[nIdx]) {
-                visited[nIdx] = 1;
-                queue[tail++] = nIdx;
-              }
+      const blur = new Float32Array(w * h);
+      const paperBlur = new Float32Array(w * h);
+      const kernel = [1, 2, 1, 2, 4, 2, 1, 2, 1];
+      for (let y = 1; y < h - 1; y++) {
+        for (let x = 1; x < w - 1; x++) {
+          let sum = 0;
+          let pSum = 0;
+          let k = 0;
+          for (let ky = -1; ky <= 1; ky++) {
+            for (let kx = -1; kx <= 1; kx++) {
+              const weight = kernel[k++];
+              const pIdx = (y + ky) * w + (x + kx);
+              sum += gray[pIdx] * weight;
+              pSum += paperScore[pIdx] * weight;
             }
           }
+          blur[y * w + x] = sum / 16;
+          paperBlur[y * w + x] = pSum / 16;
+        }
+      }
 
-          const areaFrac = compPixels.length / total;
-          if (areaFrac < 0.08 || areaFrac > 0.96) continue;
-          const meanX = sumX / compPixels.length;
-          const meanY = sumY / compPixels.length;
-          const meanR = sumR / compPixels.length;
-          const meanG = sumG / compPixels.length;
-          const meanB = sumB / compPixels.length;
+      const mag = new Float32Array(w * h);
+      const hist = new Uint32Array(1024);
+      for (let y = 2; y < h - 2; y++) {
+        for (let x = 2; x < w - 2; x++) {
+          const idx = y * w + x;
+          const gx =
+            -blur[(y - 1) * w + (x - 1)] + blur[(y - 1) * w + (x + 1)] +
+            -2 * blur[y * w + (x - 1)]   + 2 * blur[y * w + (x + 1)] +
+            -blur[(y + 1) * w + (x - 1)] + blur[(y + 1) * w + (x + 1)];
+          const gy =
+            -blur[(y - 1) * w + (x - 1)] - 2 * blur[(y - 1) * w + x] - blur[(y - 1) * w + (x + 1)] +
+             blur[(y + 1) * w + (x - 1)] + 2 * blur[(y + 1) * w + x] + blur[(y + 1) * w + (x + 1)];
 
-          // Measure color uniformity across the candidate region
-          let colorDevSum = 0;
-          for (let i = 0; i < compPixels.length; i += 2) {
-            const off = compPixels[i] * 4;
-            colorDevSum += Math.hypot(imgData[off] - meanR, imgData[off + 1] - meanG, imgData[off + 2] - meanB);
-          }
-          const avgColorDev = colorDevSum / Math.max(1, Math.ceil(compPixels.length / 2));
-          const uniformityBonus = 1 / (1 + avgColorDev / 48);
+          const pgx =
+            -paperBlur[(y - 1) * w + (x - 1)] + paperBlur[(y - 1) * w + (x + 1)] +
+            -2 * paperBlur[y * w + (x - 1)]   + 2 * paperBlur[y * w + (x + 1)] +
+            -paperBlur[(y + 1) * w + (x - 1)] + paperBlur[(y + 1) * w + (x + 1)];
+          const pgy =
+            -paperBlur[(y - 1) * w + (x - 1)] - 2 * paperBlur[(y - 1) * w + x] - paperBlur[(y - 1) * w + (x + 1)] +
+             paperBlur[(y + 1) * w + (x - 1)] + 2 * paperBlur[(y + 1) * w + x] + paperBlur[(y + 1) * w + (x + 1)];
 
-          const centerDist = Math.hypot(meanX / w - 0.5, meanY / h - 0.5);
-          const weight = compPixels.length * (1.45 - centerDist) * (0.65 + 0.65 * uniformityBonus);
-          if (weight > bestWeight) {
-            bestWeight = weight;
-            bestComp = compPixels;
-            bestCx = meanX;
-            bestCy = meanY;
-          }
+          const sobelMag = Math.hypot(gx, gy);
+          const paperEdgeMag = Math.hypot(pgx, pgy) * 1.45;
+          const m = Math.max(sobelMag, paperEdgeMag);
+          mag[idx] = m;
+          hist[Math.min(1023, m | 0)]++;
+        }
+      }
+
+      const totalInterior = (w - 4) * (h - 4);
+      const targetRank = Math.floor(totalInterior * 0.87);
+      let acc = 0;
+      let threshold = 50;
+      for (let i = 0; i < 1024; i++) {
+        acc += hist[i];
+        if (acc >= targetRank) {
+          threshold = Math.max(30, i);
+          break;
+        }
+      }
+
+      const marginX = Math.floor(w * 0.03);
+      const marginY = Math.floor(h * 0.03);
+      let tl = { x: marginX, y: marginY, score: -Infinity };
+      let tr = { x: w - marginX, y: marginY, score: -Infinity };
+      let br = { x: w - marginX, y: h - marginY, score: -Infinity };
+      let bl = { x: marginX, y: h - marginY, score: -Infinity };
+      let strongCount = 0;
+
+      for (let y = marginY; y < h - marginY; y++) {
+        for (let x = marginX; x < w - marginX; x++) {
+          const m = mag[y * w + x];
+          if (m < threshold) continue;
+          strongCount++;
+          const whiteBonus = paperBlur[y * w + x] * 0.35;
+          const edgeBonus = (m - threshold) * 0.16 + whiteBonus;
+
+          const sTL = (w - x) + (h - y) + edgeBonus;
+          const sTR = x + (h - y) + edgeBonus;
+          const sBR = x + y + edgeBonus;
+          const sBL = (w - x) + y + edgeBonus;
+
+          if (sTL > tl.score) tl = { x, y, score: sTL };
+          if (sTR > tr.score) tr = { x, y, score: sTR };
+          if (sBR > br.score) br = { x, y, score: sBR };
+          if (sBL > bl.score) bl = { x, y, score: sBL };
         }
       }
 
@@ -897,166 +663,28 @@
         { x: 0.06, y: 0.94 }
       ];
 
-      if (!bestComp || bestComp.length < total * 0.08) return fallback;
+      if (strongCount < 25) return fallback;
 
-      // 6. Extract boundary pixels & compute convex hull
-      const compSet = new Uint8Array(total);
-      for (let i = 0; i < bestComp.length; i++) compSet[bestComp[i]] = 1;
-
-      const boundary = [];
-      for (let i = 0; i < bestComp.length; i++) {
-        const idx = bestComp[i];
-        const x = idx % w;
-        const y = (idx / w) | 0;
-        if (x <= 1 || x >= w - 2 || y <= 1 || y >= h - 2 ||
-            !compSet[idx - 1] || !compSet[idx + 1] || !compSet[idx - w] || !compSet[idx + w]) {
-          boundary.push({ x, y });
-        }
-      }
-
-      if (boundary.length < 20) return fallback;
-
-      const pts = boundary.slice().sort((a, b) => a.x === b.x ? a.y - b.y : a.x - b.x);
-      const cross = (o, a, b) => (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-      const lower = [];
-      for (let i = 0; i < pts.length; i++) {
-        while (lower.length >= 2 && cross(lower[lower.length - 2], lower[lower.length - 1], pts[i]) <= 0) lower.pop();
-        lower.push(pts[i]);
-      }
-      const upper = [];
-      for (let i = pts.length - 1; i >= 0; i--) {
-        while (upper.length >= 2 && cross(upper[upper.length - 2], upper[upper.length - 1], pts[i]) <= 0) upper.pop();
-        upper.push(pts[i]);
-      }
-      const hull = lower.slice(0, -1).concat(upper.slice(0, -1));
-      if (hull.length < 4) return fallback;
-
-      // 7. Fit minimum-area bounding quadrilateral via rotating calipers on convex hull
-      let bestQuad = null;
-      let bestQuadScore = -Infinity;
-      const hullArea = (() => {
-        let a = 0;
-        for (let i = 0; i < hull.length; i++) {
-          const p1 = hull[i], p2 = hull[(i + 1) % hull.length];
-          a += p1.x * p2.y - p2.x * p1.y;
-        }
-        return Math.abs(a) * 0.5;
-      })();
-
-      for (let i = 0; i < hull.length; i++) {
-        const p1 = hull[i];
-        const p2 = hull[(i + 1) % hull.length];
-        const ex = p2.x - p1.x;
-        const ey = p2.y - p1.y;
-        const eLen = Math.hypot(ex, ey);
-        if (eLen < 12) continue;
-
-        // Edge unit vector ux, uy and perpendicular unit vector px, py
-        const ux = ex / eLen, uy = ey / eLen;
-        const px = -uy, py = ux;
-
-        let minU = Infinity, maxU = -Infinity, minP = Infinity, maxP = -Infinity;
-        for (let j = 0; j < hull.length; j++) {
-          const dx = hull[j].x - p1.x;
-          const dy = hull[j].y - p1.y;
-          const u = dx * ux + dy * uy;
-          const p = dx * px + dy * py;
-          if (u < minU) minU = u;
-          if (u > maxU) maxU = u;
-          if (p < minP) minP = p;
-          if (p > maxP) maxP = p;
-        }
-
-        const boxW = maxU - minU;
-        const boxH = maxP - minP;
-        if (boxW < w * 0.18 || boxH < h * 0.18) continue;
-        const boxArea = boxW * boxH;
-        if (boxArea <= 0) continue;
-
-        // Rectangularity (how closely the hull fills the fitted quadrilateral) + corner sharpness
-        const rectangularity = Math.min(1, hullArea / boxArea);
-        const c1 = { x: p1.x + ux * minU + px * minP, y: p1.y + uy * minU + py * minP };
-        const c2 = { x: p1.x + ux * maxU + px * minP, y: p1.y + uy * maxU + py * minP };
-        const c3 = { x: p1.x + ux * maxU + px * maxP, y: p1.y + uy * maxU + py * maxP };
-        const c4 = { x: p1.x + ux * minU + px * maxP, y: p1.y + uy * minU + py * maxP };
-
-        // Snap fitted quad corners to nearest hull vertex if within 16px for true polygonal corners
-        const snapToHull = (pt) => {
-          let nearest = pt, bestD = 16;
-          for (let k = 0; k < hull.length; k++) {
-            const d = Math.hypot(hull[k].x - pt.x, hull[k].y - pt.y);
-            if (d < bestD) { bestD = d; nearest = hull[k]; }
-          }
-          return nearest;
-        };
-
-        const cand = [snapToHull(c1), snapToHull(c2), snapToHull(c3), snapToHull(c4)];
-        const score = rectangularity * 100 - boxArea / (total * 2);
-        if (score > bestQuadScore) {
-          bestQuadScore = score;
-          bestQuad = cand;
-        }
-      }
-
-      if (!bestQuad) return fallback;
-
-      // Order corners consistently as [TL, TR, BR, BL] around centroid
-      const qcx = (bestQuad[0].x + bestQuad[1].x + bestQuad[2].x + bestQuad[3].x) / 4;
-      const qcy = (bestQuad[0].y + bestQuad[1].y + bestQuad[2].y + bestQuad[3].y) / 4;
-      const byAngle = bestQuad.slice().sort((a, b) =>
-        Math.atan2(a.y - qcy, a.x - qcx) - Math.atan2(b.y - qcy, b.x - qcx)
-      );
-      let startIdx = 0;
-      let bestSum = byAngle[0].x + byAngle[0].y;
-      for (let i = 1; i < 4; i++) {
-        const s = byAngle[i].x + byAngle[i].y;
-        if (s < bestSum) { bestSum = s; startIdx = i; }
-      }
-      const orderedRaw = [
-        byAngle[startIdx],
-        byAngle[(startIdx + 1) % 4],
-        byAngle[(startIdx + 2) % 4],
-        byAngle[(startIdx + 3) % 4]
+      const pts = [
+        { x: Math.max(0.01, Math.min(0.99, tl.x / w)), y: Math.max(0.01, Math.min(0.99, tl.y / h)) },
+        { x: Math.max(0.01, Math.min(0.99, tr.x / w)), y: Math.max(0.01, Math.min(0.99, tr.y / h)) },
+        { x: Math.max(0.01, Math.min(0.99, br.x / w)), y: Math.max(0.01, Math.min(0.99, br.y / h)) },
+        { x: Math.max(0.01, Math.min(0.99, bl.x / w)), y: Math.max(0.01, Math.min(0.99, bl.y / h)) }
       ];
 
-      // 8. Sub-pixel gradient edge snap in a 6px window around each corner
-      const refineCorner = (pt) => {
-        let bestX = pt.x, bestY = pt.y, bestGrad = -1;
-        const x0 = Math.max(2, Math.round(pt.x) - 5), x1 = Math.min(w - 3, Math.round(pt.x) + 5);
-        const y0 = Math.max(2, Math.round(pt.y) - 5), y1 = Math.min(h - 3, Math.round(pt.y) + 5);
-        for (let yy = y0; yy <= y1; yy++) {
-          for (let xx = x0; xx <= x1; xx++) {
-            const gx = Math.abs(lumMap[yy * w + (xx + 1)] - lumMap[yy * w + (xx - 1)]);
-            const gy = Math.abs(lumMap[(yy + 1) * w + xx] - lumMap[(yy - 1) * w + xx]);
-            const grad = gx + gy;
-            if (grad > bestGrad) {
-              bestGrad = grad;
-              bestX = xx;
-              bestY = yy;
-            }
-          }
-        }
-        return {
-          x: Math.max(0.01, Math.min(0.99, bestX / w)),
-          y: Math.max(0.01, Math.min(0.99, bestY / h))
-        };
-      };
-
-      const ordered = orderedRaw.map(refineCorner);
-
       const area = 0.5 * Math.abs(
-        ordered[0].x * ordered[1].y - ordered[1].x * ordered[0].y +
-        ordered[1].x * ordered[2].y - ordered[2].x * ordered[1].y +
-        ordered[2].x * ordered[3].y - ordered[3].x * ordered[2].y +
-        ordered[3].x * ordered[0].y - ordered[0].x * ordered[3].y
+        pts[0].x * pts[1].y - pts[1].x * pts[0].y +
+        pts[1].x * pts[2].y - pts[2].x * pts[1].y +
+        pts[2].x * pts[3].y - pts[3].x * pts[2].y +
+        pts[3].x * pts[0].y - pts[0].x * pts[3].y
       );
 
-      if (area < 0.08 || ordered[0].x >= ordered[1].x - 0.1 || ordered[3].x >= ordered[2].x - 0.1 ||
-          ordered[0].y >= ordered[3].y - 0.1 || ordered[1].y >= ordered[2].y - 0.1) {
+      if (area < 0.14 || pts[0].x >= pts[1].x - 0.15 || pts[3].x >= pts[2].x - 0.15 ||
+          pts[0].y >= pts[3].y - 0.15 || pts[1].y >= pts[2].y - 0.15) {
         return fallback;
       }
 
-      return ordered;
+      return pts;
     }
 
     /**
@@ -1066,14 +694,14 @@
      */
     function solveHomography(srcPts, dstPts) {
       const A = [];
-      const b = [];
+      const B = [];
       for (let i = 0; i < 4; i++) {
         const sx = srcPts[i].x, sy = srcPts[i].y;
         const dx = dstPts[i].x, dy = dstPts[i].y;
-        A.push([dx, dy, 1, 0, 0, 0, -dx * sx, -dy * sx]);
-        b.push(sx);
-        A.push([0, 0, 0, dx, dy, 1, -dx * sy, -dy * sy]);
-        b.push(sy);
+        A.push([sx, sy, 1, 0, 0, 0, -dx * sx, -dx * sy]);
+        B.push(dx);
+        A.push([0, 0, 0, sx, sy, 1, -dy * sx, -dy * sy]);
+        B.push(dy);
       }
 
       const n = 8;
@@ -1083,43 +711,44 @@
           if (Math.abs(A[k][i]) > Math.abs(A[maxRow][i])) maxRow = k;
         }
         [A[i], A[maxRow]] = [A[maxRow], A[i]];
-        [b[i], b[maxRow]] = [b[maxRow], b[i]];
+        [B[i], B[maxRow]] = [B[maxRow], B[i]];
 
         const pivot = A[i][i] || 1e-10;
         for (let j = i; j < n; j++) A[i][j] /= pivot;
-        b[i] /= pivot;
+        B[i] /= pivot;
 
         for (let k = 0; k < n; k++) {
           if (k === i) continue;
           const factor = A[k][i];
           for (let j = i; j < n; j++) A[k][j] -= factor * A[i][j];
-          b[k] -= factor * b[i];
+          B[k] -= factor * B[i];
         }
       }
-      return [...b, 1];
+      return [...B, 1];
     }
 
     function perspectiveWarp(srcCanvas, normCorners) {
       const sw = srcCanvas.width;
       const sh = srcCanvas.height;
-      const pts = normCorners.map(c => ({ x: c.x * sw, y: c.y * sh }));
 
-      const topW = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
-      const botW = Math.hypot(pts[2].x - pts[3].x, pts[2].y - pts[3].y);
-      const leftH = Math.hypot(pts[3].x - pts[0].x, pts[3].y - pts[0].y);
-      const rightH = Math.hypot(pts[2].x - pts[1].x, pts[2].y - pts[1].y);
+      const sPts = normCorners.map(c => ({ x: c.x * sw, y: c.y * sh }));
 
-      const dstW = Math.max(60, Math.round(Math.max(topW, botW)));
-      const dstH = Math.max(60, Math.round(Math.max(leftH, rightH)));
+      const topW = Math.hypot(sPts[1].x - sPts[0].x, sPts[1].y - sPts[0].y);
+      const botW = Math.hypot(sPts[2].x - sPts[3].x, sPts[2].y - sPts[3].y);
+      const leftH = Math.hypot(sPts[3].x - sPts[0].x, sPts[3].y - sPts[0].y);
+      const rightH = Math.hypot(sPts[2].x - sPts[1].x, sPts[2].y - sPts[1].y);
 
-      const dstPts = [
+      const dstW = Math.max(32, Math.round(Math.max(topW, botW)));
+      const dstH = Math.max(32, Math.round(Math.max(leftH, rightH)));
+
+      const dPts = [
         { x: 0, y: 0 },
         { x: dstW, y: 0 },
         { x: dstW, y: dstH },
         { x: 0, y: dstH }
       ];
 
-      const H = solveHomography(pts, dstPts);
+      const H = solveHomography(dPts, sPts);
 
       const srcCtx = srcCanvas.getContext('2d');
       const srcData = srcCtx.getImageData(0, 0, sw, sh).data;
@@ -1132,34 +761,37 @@
       const outData = outImg.data;
 
       for (let y = 0; y < dstH; y++) {
-        const h1y = H[1] * y + H[2];
-        const h4y = H[4] * y + H[5];
-        const h7y = H[7] * y + 1;
         for (let x = 0; x < dstW; x++) {
-          const denom = H[6] * x + h7y;
-          const sx = (H[0] * x + h1y) / denom;
-          const sy = (H[3] * x + h4y) / denom;
-
-          const x0 = Math.max(0, Math.min(sw - 2, sx | 0));
-          const y0 = Math.max(0, Math.min(sh - 2, sy | 0));
-          const fx = Math.max(0, Math.min(1, sx - x0));
-          const fy = Math.max(0, Math.min(1, sy - y0));
-
-          const i00 = (y0 * sw + x0) * 4;
-          const i10 = i00 + 4;
-          const i01 = i00 + sw * 4;
-          const i11 = i01 + 4;
-
-          const w00 = (1 - fx) * (1 - fy);
-          const w10 = fx * (1 - fy);
-          const w01 = (1 - fx) * fy;
-          const w11 = fx * fy;
+          const denom = H[6] * x + H[7] * y + H[8];
+          const sx = (H[0] * x + H[1] * y + H[2]) / denom;
+          const sy = (H[3] * x + H[4] * y + H[5]) / denom;
 
           const outIdx = (y * dstW + x) * 4;
-          outData[outIdx]     = srcData[i00] * w00 + srcData[i10] * w10 + srcData[i01] * w01 + srcData[i11] * w11;
-          outData[outIdx + 1] = srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11;
-          outData[outIdx + 2] = srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11;
-          outData[outIdx + 3] = 255;
+          if (sx >= 0 && sx < sw - 1 && sy >= 0 && sy < sh - 1) {
+            const x0 = sx | 0;
+            const y0 = sy | 0;
+            const fx = sx - x0;
+            const fy = sy - y0;
+            const w00 = (1 - fx) * (1 - fy);
+            const w10 = fx * (1 - fy);
+            const w01 = (1 - fx) * fy;
+            const w11 = fx * fy;
+
+            const i00 = (y0 * sw + x0) * 4;
+            const i10 = i00 + 4;
+            const i01 = i00 + sw * 4;
+            const i11 = i01 + 4;
+
+            outData[outIdx]     = srcData[i00] * w00 + srcData[i10] * w10 + srcData[i01] * w01 + srcData[i11] * w11;
+            outData[outIdx + 1] = srcData[i00 + 1] * w00 + srcData[i10 + 1] * w10 + srcData[i01 + 1] * w01 + srcData[i11 + 1] * w11;
+            outData[outIdx + 2] = srcData[i00 + 2] * w00 + srcData[i10 + 2] * w10 + srcData[i01 + 2] * w01 + srcData[i11 + 2] * w11;
+            outData[outIdx + 3] = 255;
+          } else {
+            outData[outIdx] = 255;
+            outData[outIdx + 1] = 255;
+            outData[outIdx + 2] = 255;
+            outData[outIdx + 3] = 255;
+          }
         }
       }
 
@@ -1169,194 +801,170 @@
 
     /**
      * ============================================================================
-     * 5. FAST REAL-TIME IMAGE FILTER ENGINE (LUT + MULTI-SCALE DETAIL & SHARPEN)
+     * 5. IMAGE ADJUSTMENT PIPELINE (FAST LUT + VIEWPORT-SLICE OPTIMIZED)
      * ============================================================================
      */
-    function applyImageAdjustments(srcCanvas, adj, targetCanvas = null) {
+    function applyImageAdjustments(srcCanvas, adj) {
       const w = srcCanvas.width;
       const h = srcCanvas.height;
-      const outCanvas = targetCanvas || document.createElement('canvas');
-      if (outCanvas.width !== w) outCanvas.width = w;
-      if (outCanvas.height !== h) outCanvas.height = h;
+      const outCanvas = document.createElement('canvas');
+      outCanvas.width = w;
+      outCanvas.height = h;
       const ctx = outCanvas.getContext('2d');
       ctx.drawImage(srcCanvas, 0, 0);
 
       const imgData = ctx.getImageData(0, 0, w, h);
       const data = imgData.data;
-      const totalPixels = w * h;
+
+      // Optional Noise Smoothing pre-pass (edge-aware 3x3 blend)
+      const denoiseAmt = (adj.denoise || 0) / 100;
+      if (denoiseAmt > 0) {
+        const srcCopy = new Uint8ClampedArray(data);
+        for (let y = 1; y < h - 1; y++) {
+          for (let x = 1; x < w - 1; x++) {
+            const idx = (y * w + x) * 4;
+            for (let c = 0; c < 3; c++) {
+              const center = srcCopy[idx + c];
+              let sum = 0;
+              let wSum = 0;
+              for (let ky = -1; ky <= 1; ky++) {
+                for (let kx = -1; kx <= 1; kx++) {
+                  const nVal = srcCopy[((y + ky) * w + (x + kx)) * 4 + c];
+                  const diff = Math.abs(nVal - center);
+                  const weight = diff < 38 ? 1 : 0.15;
+                  sum += nVal * weight;
+                  wSum += weight;
+                }
+              }
+              const smoothVal = sum / wSum;
+              data[idx + c] = center * (1 - denoiseAmt) + smoothVal * denoiseAmt;
+            }
+          }
+        }
+      }
 
       // Precompute scalars & 256-entry lookup tables for ultra-fast per-pixel execution
       const brightnessOffset = adj.brightness * 1.15;
-      const exposureStops = adj.exposure * 0.45; // Ultra-fine 0.01 EV scaling without blowing out highlights
+      const exposureStops = adj.exposure; // Exact EV stops: +0.05 => 2^0.05 linear gain
       const exposureGain = Math.pow(2, exposureStops);
       const contrastAmt = adj.contrast / 100;
-      const contrastSlope = contrastAmt >= 0 ? 1 + contrastAmt * 2.2 : 1 / (1 - contrastAmt * 1.6);
-      const shadowAmt = adj.shadows / 100;
-      const blackFloor = (adj.blacks / 100) * 60;
-      const wbShift = (adj.whiteBalance / 100) * 42;
-      const gamma = Math.pow(2, -adj.tone / 95);
+      const contrastSlope = contrastAmt >= 0 ? (1 + contrastAmt * 2.2) : (1 + contrastAmt * 0.75);
+      const gamma = Math.pow(2, -adj.tone / 100);
       const satMult = 1 + adj.saturation / 100;
-      const paperWhiteAmt = (adj.paperWhite || 0) / 100;
+      const wbR = 1 + (adj.whiteBalance > 0 ? adj.whiteBalance * 0.0045 : 0);
+      const wbB = 1 + (adj.whiteBalance < 0 ? -adj.whiteBalance * 0.0045 : 0);
+      const shadowAmt = adj.shadows / 100;
+      const blackLevel = adj.blacks * 0.55;
+      const blackFactor = blackLevel !== 0 ? (255 / Math.max(40, 255 + blackLevel)) : 1;
+      const paperWhiteAmt = adj.paperWhite / 100;
 
-      // Build 1D tonal LUT for channels (exposure -> blacks -> brightness -> contrast -> gamma)
-      const toneLUT = new Float32Array(256);
-      for (let v = 0; v < 256; v++) {
-        let x = v;
-        if (exposureStops !== 0) {
-          let norm = (x / 255) * exposureGain;
-          // Gentle highlight shoulder above 85% luminance so EV increments remain true & clean
-          if (norm > 0.85) {
-            const over = norm - 0.85;
-            norm = 0.85 + over / (1 + over * 2.2);
-          }
-          x = Math.min(255, norm * 255);
-        }
-        if (blackFloor !== 0) {
-          if (blackFloor > 0) {
-            x = Math.max(0, ((x - blackFloor) / (255 - blackFloor)) * 255);
-          } else {
-            const lift = -blackFloor * 0.85;
-            x = lift + (x / 255) * (255 - lift);
-          }
-        }
-        x += brightnessOffset;
-        if (contrastAmt !== 0) {
-          x = (x - 128) * contrastSlope + 128;
-        }
-        x = Math.max(0, Math.min(255, x));
-        if (adj.tone !== 0) {
-          x = 255 * Math.pow(x / 255, gamma);
-        }
-        toneLUT[v] = x;
+      // Exact linear EV multiplication with soft highlight shoulder only above 218 (85%)
+      function applyExactEV(val) {
+        if (exposureStops === 0) return val;
+        const scaled = val * exposureGain;
+        if (scaled <= 218) return scaled;
+        const over = (scaled - 218) / 37;
+        return 218 + 37 * (1 - Math.exp(-over));
       }
 
-      // Pass 1: Paper Whitening + White Balance + Tonal LUT + Shadow Recovery + Saturation
+      const lutR = new Float32Array(256);
+      const lutG = new Float32Array(256);
+      const lutB = new Float32Array(256);
+      for (let v = 0; v < 256; v++) {
+        lutR[v] = applyExactEV(v * wbR);
+        lutG[v] = applyExactEV(v);
+        lutB[v] = applyExactEV(v * wbB);
+      }
+
+      const postLut = new Float32Array(512);
+      for (let idx = 0; idx < 512; idx++) {
+        let val = idx - 128;
+        if (blackLevel !== 0) val = (val + blackLevel) * blackFactor;
+        val += brightnessOffset;
+        if (contrastAmt !== 0) val = (val - 128) * contrastSlope + 128;
+        val = 255 * Math.pow(Math.max(0, Math.min(255, val)) / 255, gamma);
+        postLut[idx] = val;
+      }
+
+      const paperCutoff = 215 - paperWhiteAmt * 115;
+      const paperDenom = Math.max(15, 235 - paperCutoff);
+      const paperStrength = Math.min(1, paperWhiteAmt * 1.25);
+
       for (let i = 0; i < data.length; i += 4) {
-        let r = data[i];
-        let g = data[i + 1];
-        let b = data[i + 2];
+        let r = lutR[data[i]];
+        let g = lutG[data[i + 1]];
+        let b = lutB[data[i + 2]];
 
-        // 1. Paper Whitening (cleans off-white/gray backgrounds while keeping dark text crisp)
-        if (paperWhiteAmt > 0) {
-          const lumRaw = 0.299 * r + 0.587 * g + 0.114 * b;
-          const chroma = Math.max(r, g, b) - Math.min(r, g, b);
-          const thresh = 225 - paperWhiteAmt * 115;
-          if (lumRaw > thresh && chroma < 88) {
-            const factor = Math.min(1, ((lumRaw - thresh) / Math.max(15, 255 - thresh)) * (0.45 + paperWhiteAmt * 0.9));
-            r += (255 - r) * factor;
-            g += (255 - g) * factor;
-            b += (255 - b) * factor;
-          }
-        }
-
-        // 2. White Balance (Temperature) + Tonal LUT
-        r = toneLUT[Math.max(0, Math.min(255, (r + wbShift) | 0))];
-        g = toneLUT[g | 0];
-        b = toneLUT[Math.max(0, Math.min(255, (b - wbShift) | 0))];
-
-        // 3. Shadows (targeted dark-tone lift/crush below 68% luminance)
         if (shadowAmt !== 0) {
-          const lum = 0.299 * r + 0.587 * g + 0.114 * b;
-          const normLum = lum / 255;
-          if (normLum < 0.68) {
-            const weight = Math.pow(1 - normLum / 0.68, 1.5);
-            const delta = shadowAmt * 95 * weight;
+          const lumNorm = Math.max(0, Math.min(1, (0.299 * r + 0.587 * g + 0.114 * b) / 255));
+          if (lumNorm < 0.68) {
+            const falloff = Math.pow(1 - lumNorm / 0.68, 1.65);
+            const delta = shadowAmt * 135 * falloff;
             r += delta;
             g += delta;
             b += delta;
           }
         }
 
-        // 4. Saturation
-        if (adj.saturation !== 0) {
+        r = postLut[Math.max(0, Math.min(511, (r + 128.5) | 0))];
+        g = postLut[Math.max(0, Math.min(511, (g + 128.5) | 0))];
+        b = postLut[Math.max(0, Math.min(511, (b + 128.5) | 0))];
+
+        if (paperWhiteAmt > 0) {
+          const curLum = 0.299 * r + 0.587 * g + 0.114 * b;
+          const maxC = r > g ? (r > b ? r : b) : (g > b ? g : b);
+          const minC = r < g ? (r < b ? r : b) : (g < b ? g : b);
+          const neutralScore = 1 - Math.min(1, (maxC - minC) / 140);
+          const effectiveLum = curLum * (0.75 + 0.25 * neutralScore);
+          if (effectiveLum > paperCutoff) {
+            const t = Math.min(1, (effectiveLum - paperCutoff) / paperDenom);
+            const bleach = Math.pow(t, 0.7) * paperStrength;
+            r += (255 - r) * bleach;
+            g += (255 - g) * bleach;
+            b += (255 - b) * bleach;
+          }
+        }
+
+        if (satMult !== 1) {
           const gray = 0.299 * r + 0.587 * g + 0.114 * b;
           r = gray + (r - gray) * satMult;
           g = gray + (g - gray) * satMult;
           b = gray + (b - gray) * satMult;
         }
 
-        data[i]     = r < 0 ? 0 : r > 255 ? 255 : r;
-        data[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
-        data[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+        data[i]     = r < 0 ? 0 : (r > 255 ? 255 : r);
+        data[i + 1] = g < 0 ? 0 : (g > 255 ? 255 : g);
+        data[i + 2] = b < 0 ? 0 : (b > 255 ? 255 : b);
       }
 
-      // Pass 2: Spatial Clarity, Fine Detail, Edge Sharpness & Denoising
-      const clarityAmt = (adj.clarity || 0) / 100;
-      const detailAmt = (adj.detail || 0) / 100;
-      const sharpAmt = (adj.sharpness || 0) / 100;
-      const denoiseAmt = (adj.denoise || 0) / 100;
+      // Clarity (Midtone Local Contrast), Fine Detail & Edge Sharpness
+      const clarityAmt = adj.clarity / 100;
+      const detailAmt = adj.detail / 100;
+      const sharpAmt = adj.sharpness / 100;
 
-      if (clarityAmt !== 0 || detailAmt > 0 || sharpAmt > 0 || denoiseAmt > 0) {
+      if (clarityAmt !== 0 || detailAmt > 0 || sharpAmt > 0) {
         const copy = new Uint8ClampedArray(data);
-        const rowStride = w * 4;
-
-        // Fast separable box blur helper on luminance for clarity / wide local contrast
-        let wideBlurLum = null;
-        if (clarityAmt !== 0 || detailAmt > 0) {
-          const lum = new Float32Array(totalPixels);
-          for (let p = 0, idx = 0; p < totalPixels; p++, idx += 4) {
-            lum[p] = 0.299 * copy[idx] + 0.587 * copy[idx + 1] + 0.114 * copy[idx + 2];
-          }
-          const tempH = new Float32Array(totalPixels);
-          wideBlurLum = new Float32Array(totalPixels);
-          const radius = 3;
-          for (let y = 0; y < h; y++) {
-            const rowOff = y * w;
-            for (let x = 0; x < w; x++) {
-              let sum = 0, cnt = 0;
-              const x0 = Math.max(0, x - radius), x1 = Math.min(w - 1, x + radius);
-              for (let nx = x0; nx <= x1; nx++) { sum += lum[rowOff + nx]; cnt++; }
-              tempH[rowOff + x] = sum / cnt;
-            }
-          }
-          for (let y = 0; y < h; y++) {
-            const y0 = Math.max(0, y - radius), y1 = Math.min(h - 1, y + radius);
-            for (let x = 0; x < w; x++) {
-              let sum = 0, cnt = 0;
-              for (let ny = y0; ny <= y1; ny++) { sum += tempH[ny * w + x]; cnt++; }
-              wideBlurLum[y * w + x] = sum / cnt;
-            }
-          }
-        }
+        const highFreqWeight = detailAmt * 0.55 + sharpAmt * 1.1;
 
         for (let y = 1; y < h - 1; y++) {
           for (let x = 1; x < w - 1; x++) {
-            const pIdx = y * w + x;
-            const idx = pIdx * 4;
-            const up = idx - rowStride;
-            const dn = idx + rowStride;
-            const lt = idx - 4;
-            const rt = idx + 4;
-
-            // Local micro-contrast boost from wide blur
-            let macroBoost = 0;
-            if (wideBlurLum) {
-              const curLum = 0.299 * copy[idx] + 0.587 * copy[idx + 1] + 0.114 * copy[idx + 2];
-              const diff = curLum - wideBlurLum[pIdx];
-              const midMask = 1 - Math.abs(curLum - 128) / 145;
-              macroBoost = diff * (clarityAmt * 0.95 * Math.max(0.2, midMask) + detailAmt * 0.65);
-            }
-
+            const idx = (y * w + x) * 4;
             for (let c = 0; c < 3; c++) {
-              let val = copy[idx + c];
-              // 3x3 neighbor average for noise smoothing
-              if (denoiseAmt > 0) {
-                const avg = (
-                  copy[up - 4 + c] + copy[up + c] + copy[up + 4 + c] +
-                  copy[lt + c] + val + copy[rt + c] +
-                  copy[dn - 4 + c] + copy[dn + c] + copy[dn + 4 + c]
-                ) / 9;
-                // Edge-preserving blend: smooth flat paper more than high-contrast text edges
-                const edgeDiff = Math.abs(val - avg);
-                const weight = denoiseAmt * Math.max(0.15, 1 - edgeDiff / 45);
-                val = val * (1 - weight) + avg * weight;
-              }
+              const center = copy[idx + c];
+              const localMean = (
+                copy[idx - w * 4 - 4 + c] + 2 * copy[idx - w * 4 + c] + copy[idx - w * 4 + 4 + c] +
+                2 * copy[idx - 4 + c]     + 4 * center                + 2 * copy[idx + 4 + c] +
+                copy[idx + w * 4 - 4 + c] + 2 * copy[idx + w * 4 + c] + copy[idx + w * 4 + 4 + c]
+              ) / 16;
 
-              // Fine texture & edge sharpening kernel
-              const fineHighPass = 4 * copy[idx + c] - copy[up + c] - copy[dn + c] - copy[lt + c] - copy[rt + c];
-              const sharpBoost = fineHighPass * (sharpAmt * 0.55 + detailAmt * 0.25);
+              const diff = center - localMean;
+              const normVal = center / 255;
+              const midtoneMask = 4 * normVal * (1 - normVal);
+              const clarityBoost = diff * clarityAmt * 1.4 * midtoneMask;
+              const detailBoost = diff * highFreqWeight;
 
-              data[idx + c] = val + macroBoost + sharpBoost;
+              const finalVal = center + clarityBoost + detailBoost;
+              data[idx + c] = finalVal < 0 ? 0 : (finalVal > 255 ? 255 : finalVal);
             }
           }
         }
@@ -1368,100 +976,60 @@
 
     /**
      * ============================================================================
-     * 6. PAGE EDITOR (INTERACTIVE CROP HANDLES, LOUPE, ZOOM/PAN & PREVIEW)
+     * 6. INTERACTIVE EDITOR (CROP HANDLES + MAGNIFIER + PINCH ZOOM + ADJUSTMENTS)
      * ============================================================================
      */
-    function openEditor(index) {
-      state.editingIndex = index;
-      const page = state.pages[index];
-      state.workingCanvas = document.createElement('canvas');
-      state.workingCanvas.width = page.originalCanvas.width;
-      state.workingCanvas.height = page.originalCanvas.height;
-      state.workingCanvas.getContext('2d').drawImage(page.originalCanvas, 0, 0);
+    function buildAdjustmentSliders() {
+      const toneContainer = document.getElementById('toneSlidersContainer');
+      const detailContainer = document.getElementById('detailSlidersContainer');
+      toneContainer.innerHTML = '';
+      detailContainer.innerHTML = '';
 
-      state.corners = page.corners.map(c => ({ ...c }));
-      state.adjustments = { ...page.adjustments };
-      state.cachedWarpedDirty = true;
-      state.cachedPreviewKey = '';
-      state.history = [];
-      state.historyIndex = -1;
-      resetEditorZoom(true);
-
-      syncSlidersToState();
-      pushEditorHistory();
-      document.getElementById('editorView').classList.remove('hidden');
-      switchEditorTab('crop');
-    }
-
-    function pushEditorHistory() {
-      const snapshot = {
-        corners: state.corners.map(c => ({ ...c })),
-        adjustments: { ...state.adjustments },
-        width: state.workingCanvas.width,
-        height: state.workingCanvas.height,
-        dataUrl: state.workingCanvas.toDataURL('image/png')
-      };
-      state.history = state.history.slice(0, state.historyIndex + 1);
-      state.history.push(snapshot);
-      if (state.history.length > 20) state.history.shift();
-      state.historyIndex = state.history.length - 1;
-      updateUndoRedoButtons();
-    }
-
-    function updateUndoRedoButtons() {
-      const undoBtn = document.getElementById('undoEditorBtn');
-      const redoBtn = document.getElementById('redoEditorBtn');
-      if (undoBtn) undoBtn.disabled = state.historyIndex <= 0;
-      if (redoBtn) redoBtn.disabled = state.historyIndex >= state.history.length - 1;
-    }
-
-    function restoreEditorSnapshot(snap) {
-      const img = new Image();
-      img.onload = () => {
-        if (!state.workingCanvas) {
-          state.workingCanvas = document.createElement('canvas');
+      ADJUSTMENT_SPECS.forEach(spec => {
+        const row = document.createElement('div');
+        row.innerHTML = `
+          <div class="flex items-center justify-between text-[0.7rem] mb-1">
+            <span class="text-slate-300 font-medium">${spec.label}</span>
+            <div class="flex items-center gap-1.5">
+              <span id="val_${spec.key}" class="text-blue-400 font-mono">${spec.def}</span>
+              <button type="button" id="reset_${spec.key}" class="text-slate-500 hover:text-slate-200 p-0.5 rounded transition" title="Reset ${spec.label}">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+              </button>
+            </div>
+          </div>
+          <input type="range" id="slider_${spec.key}" min="${spec.min}" max="${spec.max}" step="${spec.step || 1}" value="${spec.def}" class="w-full" />
+        `;
+        if (spec.tab === 'detail') {
+          detailContainer.appendChild(row);
+        } else {
+          toneContainer.appendChild(row);
         }
-        state.workingCanvas.width = snap.width;
-        state.workingCanvas.height = snap.height;
-        state.workingCanvas.getContext('2d').drawImage(img, 0, 0);
-        state.corners = snap.corners.map(c => ({ ...c }));
-        state.adjustments = { ...snap.adjustments };
-        state.cachedWarpedDirty = true;
-        state.cachedPreviewKey = '';
-        syncSlidersToState();
-        updateUndoRedoButtons();
-        scheduleEditorRender();
-      };
-      img.src = snap.dataUrl;
-    }
 
-    function undoEditor() {
-      if (state.historyIndex <= 0) return;
-      state.historyIndex--;
-      restoreEditorSnapshot(state.history[state.historyIndex]);
+        const slider = row.querySelector('input');
+        const resetBtn = row.querySelector(`#reset_${spec.key}`);
+        slider.addEventListener('input', e => {
+          const val = parseFloat(e.target.value);
+          state.adjustments[spec.key] = val;
+          document.getElementById(`val_${spec.key}`).textContent = spec.step < 1 ? val.toFixed(2) : val;
+          scheduleEditorRender();
+        });
+        slider.addEventListener('change', () => {
+          pushEditorHistory();
+        });
+        resetBtn.addEventListener('click', () => {
+          state.adjustments[spec.key] = spec.def;
+          slider.value = spec.def;
+          document.getElementById(`val_${spec.key}`).textContent = spec.step < 1 ? Number(spec.def).toFixed(2) : spec.def;
+          pushEditorHistory();
+          scheduleEditorRender();
+        });
+      });
     }
-
-    function redoEditor() {
-      if (state.historyIndex >= state.history.length - 1) return;
-      state.historyIndex++;
-      restoreEditorSnapshot(state.history[state.historyIndex]);
-    }
-
-    window.addEventListener('keydown', (e) => {
-      if (document.getElementById('editorView').classList.contains('hidden')) return;
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) redoEditor();
-        else undoEditor();
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
-        e.preventDefault();
-        redoEditor();
-      }
-    });
+    buildAdjustmentSliders();
 
     function syncSlidersToState() {
       ADJUSTMENT_SPECS.forEach(spec => {
-        const val = state.adjustments[spec.key];
+        const val = state.adjustments[spec.key] ?? spec.def;
         const slider = document.getElementById(`slider_${spec.key}`);
         const label = document.getElementById(`val_${spec.key}`);
         if (slider) slider.value = val;
@@ -1469,72 +1037,106 @@
       });
     }
 
-    function switchEditorTab(tab) {
-      state.editorTab = tab;
-      const tabCropBtn = document.getElementById('tabCropBtn');
-      const tabAdjustBtn = document.getElementById('tabAdjustBtn');
-      const tabDetailBtn = document.getElementById('tabDetailBtn');
-
-      const activeCls = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-blue-600 text-white transition whitespace-nowrap';
-      const inactiveCls = 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition whitespace-nowrap';
-
-      tabCropBtn.className = tab === 'crop' ? activeCls : inactiveCls;
-      tabAdjustBtn.className = tab === 'adjust' ? activeCls : inactiveCls;
-      tabDetailBtn.className = tab === 'detail' ? activeCls : inactiveCls;
-
-      document.getElementById('cropControls').classList.toggle('hidden', tab !== 'crop');
-      document.getElementById('adjustControls').classList.toggle('hidden', tab !== 'adjust');
-      document.getElementById('detailControls').classList.toggle('hidden', tab !== 'detail');
-      document.getElementById('anchorLoupeWrap').classList.add('hidden');
-      state.cachedPreviewKey = '';
-      scheduleEditorRender();
+    function updateUndoRedoButtons() {
+      const undoBtn = document.getElementById('undoBtn');
+      const redoBtn = document.getElementById('redoBtn');
+      if (undoBtn) undoBtn.disabled = state.historyIndex <= 0;
+      if (redoBtn) redoBtn.disabled = state.historyIndex >= state.history.length - 1;
     }
 
-    function resetEditorZoom(silent = false) {
-      state.zoom = 1;
-      state.panX = 0;
-      state.panY = 0;
-      document.getElementById('zoomLevelLabel').textContent = '100%';
-      if (!silent) scheduleEditorRender();
-    }
-
-    function adjustEditorZoom(delta) {
-      const step = state.zoom >= 3 ? delta * 2 : delta;
-      setEditorZoom(state.zoom + step);
-    }
-
-    function setEditorZoom(newZoom) {
-      const clamped = Math.max(0.5, Math.min(8, Math.round(newZoom * 100) / 100));
-      state.zoom = clamped;
-      if (clamped <= 1) {
-        state.panX = 0;
-        state.panY = 0;
+    function pushEditorHistory() {
+      const snap = {
+        workingCanvas: state.workingCanvas,
+        corners: state.corners.map(c => ({ ...c })),
+        adjustments: { ...state.adjustments }
+      };
+      const prev = state.history[state.historyIndex];
+      if (prev &&
+          prev.workingCanvas === snap.workingCanvas &&
+          JSON.stringify(prev.corners) === JSON.stringify(snap.corners) &&
+          JSON.stringify(prev.adjustments) === JSON.stringify(snap.adjustments)) {
+        return;
       }
-      document.getElementById('zoomLevelLabel').textContent = `${Math.round(clamped * 100)}%`;
+      state.history = state.history.slice(0, state.historyIndex + 1);
+      state.history.push(snap);
+      if (state.history.length > 40) state.history.shift();
+      state.historyIndex = state.history.length - 1;
+      updateUndoRedoButtons();
+    }
+
+    function restoreHistorySnapshot(snap) {
+      if (state.workingCanvas !== snap.workingCanvas || JSON.stringify(state.corners) !== JSON.stringify(snap.corners)) {
+        state.cachedWarpedDirty = true;
+        state.cachedPreviewKey = '';
+      }
+      state.workingCanvas = snap.workingCanvas;
+      state.corners = snap.corners.map(c => ({ ...c }));
+      state.adjustments = { ...snap.adjustments };
+      syncSlidersToState();
+      updateUndoRedoButtons();
       scheduleEditorRender();
+    }
+
+    function undoEditor() {
+      if (state.historyIndex <= 0) return;
+      state.historyIndex--;
+      restoreHistorySnapshot(state.history[state.historyIndex]);
+    }
+
+    function redoEditor() {
+      if (state.historyIndex >= state.history.length - 1) return;
+      state.historyIndex++;
+      restoreHistorySnapshot(state.history[state.historyIndex]);
     }
 
     function scheduleEditorRender() {
-      if (state.renderScheduled) return;
-      state.renderScheduled = true;
+      if (state.rafPending) return;
+      state.rafPending = true;
       requestAnimationFrame(() => {
-        state.renderScheduled = false;
+        state.rafPending = false;
         renderEditorCanvas();
       });
     }
 
+    function getCachedWarpedCanvas() {
+      if (!state.cachedWarpedCanvas || state.cachedWarpedDirty) {
+        state.cachedWarpedCanvas = perspectiveWarp(state.workingCanvas, state.corners);
+        state.cachedWarpedDirty = false;
+        state.cachedPreviewKey = '';
+      }
+      return state.cachedWarpedCanvas;
+    }
+
+    function resetDetailAdjustments() {
+      ADJUSTMENT_SPECS.filter(s => s.tab === 'detail').forEach(s => {
+        state.adjustments[s.key] = s.def;
+      });
+      syncSlidersToState();
+      pushEditorHistory();
+      scheduleEditorRender();
+      showToast('Clarity & detail reset');
+    }
+
+    function applyAdjustmentsToAllPages() {
+      if (!state.pages.length) return;
+      const copiedAdj = { ...state.adjustments };
+      state.pages.forEach((page, idx) => {
+        page.adjustments = { ...copiedAdj };
+        if (idx !== state.editingIndex) {
+          const warped = perspectiveWarp(page.originalCanvas, page.corners);
+          const processed = applyImageAdjustments(warped, page.adjustments);
+          page.processedDataUrl = processed.toDataURL('image/jpeg', 0.88);
+        }
+      });
+      renderGallery();
+      showToast(`Applied adjustments to all ${state.pages.length} page(s)`);
+    }
+
     function applyPreset(type) {
       const adj = getDefaultAdjustments();
-      if (type === 'hdrScan') {
-        adj.paperWhite = 32;
-        adj.shadows = 28;
-        adj.contrast = 22;
-        adj.clarity = 36;
-        adj.detail = 28;
-        adj.sharpness = 45;
-      } else if (type === 'docColor') {
+      if (type === 'docColor') {
         adj.contrast = 32;
-        adj.exposure = 0.15;
+        adj.exposure = 6;
         adj.paperWhite = 45;
         adj.clarity = 28;
         adj.sharpness = 40;
@@ -1565,46 +1167,83 @@
       scheduleEditorRender();
     }
 
-    function resetDetailSliders() {
-      ADJUSTMENT_SPECS.filter(s => s.tab === 'detail').forEach(s => {
-        state.adjustments[s.key] = s.def;
-      });
-      syncSlidersToState();
+    function openEditor(index) {
+      state.editingIndex = index;
+      const page = state.pages[index];
+      state.workingCanvas = page.originalCanvas;
+      state.corners = page.corners.map(c => ({ ...c }));
+      state.adjustments = { ...page.adjustments };
+      state.cachedWarpedCanvas = null;
+      state.cachedWarpedDirty = true;
+      state.cachedPreviewKey = '';
+      state.history = [];
+      state.historyIndex = -1;
       pushEditorHistory();
+      resetEditorView(false);
+      syncSlidersToState();
+      document.getElementById('editorView').classList.remove('hidden');
+      switchEditorTab('crop');
+    }
+
+    function switchEditorTab(tab) {
+      state.activeTab = tab;
+      const tabs = {
+        crop:   { btn: 'tabCropBtn',   panel: 'cropControls' },
+        adjust: { btn: 'tabAdjustBtn', panel: 'adjustControls' },
+        detail: { btn: 'tabDetailBtn', panel: 'detailControls' }
+      };
+
+      Object.entries(tabs).forEach(([key, cfg]) => {
+        const btn = document.getElementById(cfg.btn);
+        const panel = document.getElementById(cfg.panel);
+        if (key === tab) {
+          btn.className = 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium bg-blue-600 text-white transition whitespace-nowrap';
+          panel.classList.remove('hidden');
+        } else {
+          btn.className = 'px-2.5 sm:px-3 py-1 rounded-md text-xs font-medium text-slate-300 hover:text-white transition whitespace-nowrap';
+          panel.classList.add('hidden');
+        }
+      });
+
+      document.getElementById('magnifierBox').classList.add('hidden');
       scheduleEditorRender();
     }
 
-    function applyAdjustmentsToAllPages() {
-      if (!state.pages.length) return;
-      const sharedAdj = { ...state.adjustments };
-      state.pages.forEach((page, i) => {
-        page.adjustments = { ...sharedAdj };
-        if (i === state.editingIndex) {
-          page.originalCanvas = state.workingCanvas;
-          page.corners = state.corners.map(c => ({ ...c }));
-        }
-        const warped = perspectiveWarp(page.originalCanvas, page.corners);
-        const processed = applyImageAdjustments(warped, page.adjustments);
-        page.processedDataUrl = processed.toDataURL('image/jpeg', 0.88);
-      });
-      renderGallery();
-      showToast(`Applied adjustments to all ${state.pages.length} page${state.pages.length > 1 ? 's' : ''}`);
+    function changeEditorZoom(delta) {
+      const step = state.zoom >= 3 ? delta * 2 : delta;
+      const nextZoom = state.zoom + step;
+      state.zoom = Math.max(0.5, Math.min(8.0, Math.round(nextZoom * 100) / 100));
+      if (state.zoom <= 1) {
+        state.panX = 0;
+        state.panY = 0;
+      }
+      document.getElementById('zoomLevelLabel').textContent = Math.round(state.zoom * 100) + '%';
+      scheduleEditorRender();
     }
 
-    function runAutoDetectOnCurrent() {
+    function resetEditorView(redraw = true) {
+      state.zoom = 1;
+      state.panX = 0;
+      state.panY = 0;
+      const lbl = document.getElementById('zoomLevelLabel');
+      if (lbl) lbl.textContent = '100%';
+      if (redraw) scheduleEditorRender();
+    }
+
+    function runAutoDetect() {
       state.corners = detectDocumentCorners(state.workingCanvas);
       state.cachedWarpedDirty = true;
       pushEditorHistory();
       scheduleEditorRender();
-      showToast('Document corners auto-detected');
+      showToast('Auto-detected document edges');
     }
 
-    function resetCropFull() {
+    function resetCropCorners() {
       state.corners = [
-        { x: 0.01, y: 0.01 },
-        { x: 0.99, y: 0.01 },
-        { x: 0.99, y: 0.99 },
-        { x: 0.01, y: 0.99 }
+        { x: 0, y: 0 },
+        { x: 1, y: 0 },
+        { x: 1, y: 1 },
+        { x: 0, y: 1 }
       ];
       state.cachedWarpedDirty = true;
       pushEditorHistory();
@@ -1621,56 +1260,17 @@
       ctx.rotate((deg * Math.PI) / 180);
       ctx.drawImage(src, -src.width / 2, -src.height / 2);
       state.workingCanvas = rotated;
-      state.cachedWarpedCanvas = null;
       state.cachedWarpedDirty = true;
-      state.cachedPreviewKey = '';
 
       state.corners = state.corners.map(c =>
         deg > 0 ? { x: 1 - c.y, y: c.x } : { x: c.y, y: 1 - c.x }
       );
-      if (state.editingIndex >= 0) {
-        const page = state.pages[state.editingIndex];
-        page.originalCanvas = state.workingCanvas;
-        page.corners = state.corners.map(c => ({ ...c }));
-      }
       pushEditorHistory();
       scheduleEditorRender();
     }
 
-    function flipCurrentImage(axis) {
+    function rotateCurrentImage(deg) {
       const src = state.workingCanvas;
-      const flipped = document.createElement('canvas');
-      flipped.width = src.width;
-      flipped.height = src.height;
-      const ctx = flipped.getContext('2d');
-      ctx.translate(axis === 'h' ? src.width : 0, axis === 'v' ? src.height : 0);
-      ctx.scale(axis === 'h' ? -1 : 1, axis === 'v' ? -1 : 1);
-      ctx.drawImage(src, 0, 0);
-      state.workingCanvas = flipped;
-      state.cachedWarpedCanvas = null;
-      state.cachedWarpedDirty = true;
-      state.cachedPreviewKey = '';
-
-      if (axis === 'h') {
-        const c = state.corners.map(p => ({ x: 1 - p.x, y: p.y }));
-        state.corners = [c[1], c[0], c[3], c[2]];
-      } else {
-        const c = state.corners.map(p => ({ x: p.x, y: 1 - p.y }));
-        state.corners = [c[3], c[2], c[1], c[0]];
-      }
-      if (state.editingIndex >= 0) {
-        const page = state.pages[state.editingIndex];
-        page.originalCanvas = state.workingCanvas;
-        page.corners = state.corners.map(c => ({ ...c }));
-      }
-      pushEditorHistory();
-      scheduleEditorRender();
-    }
-
-    function rotatePageInGallery(idx, deg) {
-      const page = state.pages[idx];
-      if (!page) return;
-      const src = page.originalCanvas;
       const rotated = document.createElement('canvas');
       rotated.width = src.height;
       rotated.height = src.width;
@@ -1678,324 +1278,371 @@
       ctx.translate(rotated.width / 2, rotated.height / 2);
       ctx.rotate((deg * Math.PI) / 180);
       ctx.drawImage(src, -src.width / 2, -src.height / 2);
-      page.originalCanvas = rotated;
-      page.corners = page.corners.map(c =>
+      state.workingCanvas = rotated;
+      state.cachedWarpedDirty = true;
+
+      state.corners = state.corners.map(c =>
         deg > 0 ? { x: 1 - c.y, y: c.x } : { x: c.y, y: 1 - c.x }
       );
-      const warped = perspectiveWarp(page.originalCanvas, page.corners);
-      const processed = applyImageAdjustments(warped, page.adjustments);
-      page.processedDataUrl = processed.toDataURL('image/jpeg', 0.88);
-      renderGallery();
+      scheduleEditorRender();
     }
 
-    function getEditorDisplayMetrics(srcW, srcH) {
-      const viewport = document.getElementById('canvasViewport');
-      const maxW = Math.max(200, viewport.clientWidth - 16);
-      const maxH = Math.max(200, viewport.clientHeight - 16);
-      const baseScale = Math.min(maxW / srcW, maxH / srcH);
-      const cssW = Math.round(srcW * baseScale);
-      const cssH = Math.round(srcH * baseScale);
+    function getEditorDisplayMetrics(wrapper, srcW, srcH) {
+      const pad = 24;
+      const maxW = Math.max(100, wrapper.clientWidth - pad);
+      const maxH = Math.max(100, wrapper.clientHeight - pad);
+      const baseScale = Math.min(maxW / srcW, maxH / srcH, 1);
+      const cssBaseW = Math.round(srcW * baseScale);
+      const cssBaseH = Math.round(srcH * baseScale);
+      const cssDispW = Math.round(cssBaseW * state.zoom);
+      const cssDispH = Math.round(cssBaseH * state.zoom);
 
-      // Keep canvas backing resolution screen-sized so 800% zoom never allocates multi-megapixel buffers
+      // Backing buffer scales with zoom up to native image resolution, capped reasonably for speed
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const bufScale = Math.min(dpr, 1800 / Math.max(cssW, cssH));
-      const bufW = Math.max(1, Math.round(cssW * bufScale));
-      const bufH = Math.max(1, Math.round(cssH * bufScale));
-      return { cssW, cssH, bufW, bufH, renderScale: bufW / cssW };
+      const targetScale = Math.min(Math.max(srcW / cssBaseW, srcH / cssBaseH), state.zoom * dpr);
+      const maxSafeDim = 2400;
+      const clampFactor = Math.min(1, maxSafeDim / Math.max(1, cssBaseW * targetScale, cssBaseH * targetScale));
+      const dispW = Math.max(1, Math.round(cssBaseW * targetScale * clampFactor));
+      const dispH = Math.max(1, Math.round(cssBaseH * targetScale * clampFactor));
+
+      return { cssDispW, cssDispH, dispW, dispH };
     }
 
-    function getWarpedSourceCanvas() {
-      if (state.cachedWarpedDirty || !state.cachedWarpedCanvas) {
-        state.cachedWarpedCanvas = perspectiveWarp(state.workingCanvas, state.corners);
-        state.cachedWarpedDirty = false;
-        state.cachedPreviewKey = '';
+    function updateMagnifier(normPt) {
+      const box = document.getElementById('magnifierBox');
+      if (state.draggingCornerIndex === -1 || state.activeTab !== 'crop' || !state.workingCanvas) {
+        box.classList.add('hidden');
+        return;
       }
-      return state.cachedWarpedCanvas;
-    }
+      box.classList.remove('hidden');
+      const magCanvas = document.getElementById('magnifierCanvas');
+      const mCtx = magCanvas.getContext('2d');
+      const mw = magCanvas.width;
+      const mh = magCanvas.height;
 
-    function renderAnchorLoupe(normPt) {
-      const loupeWrap = document.getElementById('anchorLoupeWrap');
-      const loupeCanvas = document.getElementById('anchorLoupeCanvas');
-      if (!loupeWrap || !loupeCanvas) return;
-      loupeWrap.classList.remove('hidden');
+      const src = state.workingCanvas;
+      const sx = normPt.x * src.width;
+      const sy = normPt.y * src.height;
+      const patchRadius = Math.max(36, Math.min(src.width, src.height) * 0.08);
 
-      const lCtx = loupeCanvas.getContext('2d');
-      const lw = loupeCanvas.width;
-      const lh = loupeCanvas.height;
-      const sw = state.workingCanvas.width;
-      const sh = state.workingCanvas.height;
+      mCtx.clearRect(0, 0, mw, mh);
+      mCtx.fillStyle = '#0f172a';
+      mCtx.fillRect(0, 0, mw, mh);
 
-      const patchRadius = Math.max(28, Math.round(Math.min(sw, sh) * 0.055));
-      const cx = normPt.x * sw;
-      const cy = normPt.y * sh;
-
-      lCtx.fillStyle = '#0f172a';
-      lCtx.fillRect(0, 0, lw, lh);
-      lCtx.drawImage(
-        state.workingCanvas,
-        cx - patchRadius, cy - patchRadius, patchRadius * 2, patchRadius * 2,
-        0, 0, lw, lh
+      mCtx.drawImage(
+        src,
+        sx - patchRadius, sy - patchRadius, patchRadius * 2, patchRadius * 2,
+        0, 0, mw, mh
       );
 
-      // Precision crosshair in the center of the loupe
-      lCtx.strokeStyle = 'rgba(59, 130, 246, 0.95)';
-      lCtx.lineWidth = 1.5;
-      lCtx.beginPath();
-      lCtx.moveTo(lw / 2, 0);
-      lCtx.lineTo(lw / 2, lh);
-      lCtx.moveTo(0, lh / 2);
-      lCtx.lineTo(lw, lh / 2);
-      lCtx.stroke();
+      // Draw crosshair and corner lines inside magnifier
+      const cx = mw / 2;
+      const cy = mh / 2;
+      mCtx.strokeStyle = 'rgba(59, 130, 246, 0.85)';
+      mCtx.lineWidth = 1.5;
+      mCtx.beginPath();
+      mCtx.moveTo(cx, 0); mCtx.lineTo(cx, mh);
+      mCtx.moveTo(0, cy); mCtx.lineTo(mw, cy);
+      mCtx.stroke();
 
-      lCtx.beginPath();
-      lCtx.arc(lw / 2, lh / 2, 6, 0, Math.PI * 2);
-      lCtx.strokeStyle = '#ffffff';
-      lCtx.lineWidth = 1.5;
-      lCtx.stroke();
+      mCtx.beginPath();
+      mCtx.arc(cx, cy, 5, 0, Math.PI * 2);
+      mCtx.strokeStyle = '#ffffff';
+      mCtx.lineWidth = 2;
+      mCtx.stroke();
     }
 
     function renderEditorCanvas() {
+      const wrapper = document.getElementById('canvasWrapper');
       const canvas = document.getElementById('editorCanvas');
-      if (!canvas || !state.workingCanvas) return;
       const ctx = canvas.getContext('2d');
-      const isCrop = state.editorTab === 'crop';
-      const baseSrc = isCrop ? state.workingCanvas : getWarpedSourceCanvas();
-      if (!baseSrc) return;
-      const sw = baseSrc.width;
-      const sh = baseSrc.height;
 
-      const { cssW, cssH, bufW, bufH, renderScale } = getEditorDisplayMetrics(sw, sh);
-      canvas.style.width = `${cssW}px`;
-      canvas.style.height = `${cssH}px`;
-      if (canvas.width !== bufW) canvas.width = bufW;
-      if (canvas.height !== bufH) canvas.height = bufH;
+      if (state.activeTab === 'crop') {
+        const src = state.workingCanvas;
+        const { cssDispW, cssDispH, dispW, dispH } = getEditorDisplayMetrics(wrapper, src.width, src.height);
+        canvas.width = dispW;
+        canvas.height = dispH;
+        canvas.style.width = cssDispW + 'px';
+        canvas.style.height = cssDispH + 'px';
+        canvas.style.transform = `translate(${state.panX}px, ${state.panY}px)`;
 
-      // Clamp pan within reasonable viewport bounds
-      const maxPanX = Math.max(0, (cssW * state.zoom - cssW) * 0.5 + 40);
-      const maxPanY = Math.max(0, (cssH * state.zoom - cssH) * 0.5 + 40);
-      state.panX = Math.max(-maxPanX, Math.min(maxPanX, state.panX));
-      state.panY = Math.max(-maxPanY, Math.min(maxPanY, state.panY));
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(src, 0, 0, dispW, dispH);
 
-      ctx.save();
-      ctx.fillStyle = '#020617';
-      ctx.fillRect(0, 0, bufW, bufH);
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-
-      if (isCrop) {
-        ctx.translate(bufW / 2 + state.panX * renderScale, bufH / 2 + state.panY * renderScale);
-        ctx.scale(state.zoom, state.zoom);
-        ctx.translate(-bufW / 2, -bufH / 2);
-        ctx.drawImage(baseSrc, 0, 0, bufW, bufH);
-
-        const pts = state.corners.map(c => ({ x: c.x * bufW, y: c.y * bufH }));
-        const invZoom = Math.max(0.25, 1 / Math.sqrt(state.zoom));
-
-        // Dim outer region outside crop quad
+        // Darken outside crop region
+        const pts = state.corners.map(c => ({ x: c.x * dispW, y: c.y * dispH }));
         ctx.save();
         ctx.fillStyle = 'rgba(2, 6, 23, 0.55)';
         ctx.beginPath();
-        ctx.rect(0, 0, bufW, bufH);
+        ctx.rect(0, 0, dispW, dispH);
         ctx.moveTo(pts[0].x, pts[0].y);
         ctx.lineTo(pts[3].x, pts[3].y);
         ctx.lineTo(pts[2].x, pts[2].y);
         ctx.lineTo(pts[1].x, pts[1].y);
         ctx.closePath();
-        ctx.fill();
+        ctx.fill('evenodd');
         ctx.restore();
 
-        // Crop polygon border
+        // Scale stroke & handle sizes proportionally to backing canvas buffer
+        const uiRatio = dispW / Math.max(1, cssDispW);
+
+        // Draw crop border polygon
         ctx.strokeStyle = '#3b82f6';
-        ctx.lineWidth = 2.5 * renderScale * invZoom;
+        ctx.lineWidth = 2.5 * uiRatio;
         ctx.beginPath();
-        ctx.moveTo(pts[0].x, pts[0].y);
-        for (let i = 1; i < 4; i++) ctx.lineTo(pts[i].x, pts[i].y);
+        pts.forEach((p, idx) => idx === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
         ctx.closePath();
         ctx.stroke();
 
-        // Corner handles
-        const handleRadius = 9 * renderScale * invZoom;
+        // Draw 4 draggable corner handles
         pts.forEach((p, idx) => {
+          const isActive = idx === state.draggingCornerIndex;
           ctx.beginPath();
-          ctx.arc(p.x, p.y, handleRadius, 0, Math.PI * 2);
-          ctx.fillStyle = idx === state.draggingCornerIndex ? '#60a5fa' : '#2563eb';
+          ctx.arc(p.x, p.y, (isActive ? 13 : 11) * uiRatio, 0, Math.PI * 2);
+          ctx.fillStyle = isActive ? '#60a5fa' : '#2563eb';
           ctx.fill();
-          ctx.lineWidth = 2.5 * renderScale * invZoom;
+          ctx.lineWidth = 2.5 * uiRatio;
           ctx.strokeStyle = '#ffffff';
           ctx.stroke();
         });
+
+        if (state.draggingCornerIndex !== -1) {
+          updateMagnifier(state.corners[state.draggingCornerIndex]);
+        }
       } else {
-        // Fast native-resolution viewport-slice filtering for smooth 60fps even at 800% zoom
-        const viewLeftCss = (cssW / 2 - state.panX) / state.zoom - cssW / (2 * state.zoom);
-        const viewTopCss  = (cssH / 2 - state.panY) / state.zoom - cssH / (2 * state.zoom);
-        const viewWCss    = cssW / state.zoom;
-        const viewHCss    = cssH / state.zoom;
+        // Use cached perspective warp so slider & zoom updates never recompute homography
+        const warped = getCachedWarpedCanvas();
+        const pad = 24;
+        const maxW = Math.max(100, wrapper.clientWidth - pad);
+        const maxH = Math.max(100, wrapper.clientHeight - pad);
+        const baseScale = Math.min(maxW / warped.width, maxH / warped.height, 1);
+        const cssBaseW = Math.round(warped.width * baseScale);
+        const cssBaseH = Math.round(warped.height * baseScale);
+        const cssDispW = Math.round(cssBaseW * state.zoom);
+        const cssDispH = Math.round(cssBaseH * state.zoom);
 
-        const padSrcX = Math.ceil((12 / cssW) * sw);
-        const padSrcY = Math.ceil((12 / cssH) * sh);
-        const sx = Math.max(0, Math.floor((viewLeftCss / cssW) * sw) - padSrcX);
-        const sy = Math.max(0, Math.floor((viewTopCss / cssH) * sh) - padSrcY);
-        const ex = Math.min(sw, Math.ceil(((viewLeftCss + viewWCss) / cssW) * sw) + padSrcX);
-        const ey = Math.min(sh, Math.ceil(((viewTopCss + viewHCss) / cssH) * sh) + padSrcY);
-        const sliceW = Math.max(1, ex - sx);
-        const sliceH = Math.max(1, ey - sy);
+        // When zoomed in (>1.2x), only process & render the visible viewport slice at native sharpness
+        // instead of filtering a massive 800% offscreen canvas—making 800% zoom instantaneous!
+        const wrapW = wrapper.clientWidth;
+        const wrapH = wrapper.clientHeight;
+        if (state.zoom > 1.2 && (cssDispW > wrapW || cssDispH > wrapH)) {
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const canvasLeftInWrap = (wrapW - cssDispW) / 2 + state.panX;
+          const canvasTopInWrap = (wrapH - cssDispH) / 2 + state.panY;
 
-        // Reuse cached preview slice so slider ticks skip redundant drawImage extraction
-        const maxSliceDim = Math.max(bufW, bufH);
-        const downScale = Math.min(1, maxSliceDim / Math.max(sliceW, sliceH));
-        const procW = Math.max(1, Math.round(sliceW * downScale));
-        const procH = Math.max(1, Math.round(sliceH * downScale));
-        const sliceKey = `${sx},${sy},${sliceW},${sliceH},${procW},${procH}`;
+          const visLeft = Math.max(0, -canvasLeftInWrap);
+          const visTop = Math.max(0, -canvasTopInWrap);
+          const visRight = Math.min(cssDispW, wrapW - canvasLeftInWrap);
+          const visBottom = Math.min(cssDispH, wrapH - canvasTopInWrap);
 
-        if (!state.cachedPreviewCanvas) {
-          state.cachedPreviewCanvas = document.createElement('canvas');
+          const visCssW = Math.max(2, visRight - visLeft);
+          const visCssH = Math.max(2, visBottom - visTop);
+
+          // Map visible CSS rect back to native warped image coordinates
+          const sx = (visLeft / cssDispW) * warped.width;
+          const sy = (visTop / cssDispH) * warped.height;
+          const sw = Math.max(2, (visCssW / cssDispW) * warped.width);
+          const sh = Math.max(2, (visCssH / cssDispH) * warped.height);
+
+          const bufW = Math.max(2, Math.min(Math.round(sw), Math.round(visCssW * dpr)));
+          const bufH = Math.max(2, Math.min(Math.round(sh), Math.round(visCssH * dpr)));
+
+          const sliceKey = `${bufW}x${bufH}:${sx.toFixed(1)},${sy.toFixed(1)},${sw.toFixed(1)},${sh.toFixed(1)}`;
+          if (state.cachedPreviewKey !== sliceKey || !state.cachedPreviewCanvas) {
+            const sliceBuf = document.createElement('canvas');
+            sliceBuf.width = bufW;
+            sliceBuf.height = bufH;
+            const sCtx = sliceBuf.getContext('2d');
+            sCtx.imageSmoothingEnabled = true;
+            sCtx.imageSmoothingQuality = 'high';
+            sCtx.drawImage(warped, sx, sy, sw, sh, 0, 0, bufW, bufH);
+            state.cachedPreviewCanvas = sliceBuf;
+            state.cachedPreviewKey = sliceKey;
+          }
+
+          const adjustedSlice = applyImageAdjustments(state.cachedPreviewCanvas, state.adjustments);
+
+          canvas.width = bufW;
+          canvas.height = bufH;
+          canvas.style.width = visCssW + 'px';
+          canvas.style.height = visCssH + 'px';
+          const offsetFromCenterX = (visLeft + visCssW / 2) - cssDispW / 2 + state.panX;
+          const offsetFromCenterY = (visTop + visCssH / 2) - cssDispH / 2 + state.panY;
+          canvas.style.transform = `translate(${offsetFromCenterX}px, ${offsetFromCenterY}px)`;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(adjustedSlice, 0, 0, bufW, bufH);
+        } else {
+          const { dispW, dispH } = getEditorDisplayMetrics(wrapper, warped.width, warped.height);
+          const fullKey = `full:${dispW}x${dispH}`;
+          if (state.cachedPreviewKey !== fullKey || !state.cachedPreviewCanvas) {
+            const previewBuffer = document.createElement('canvas');
+            previewBuffer.width = dispW;
+            previewBuffer.height = dispH;
+            const pCtx = previewBuffer.getContext('2d');
+            pCtx.imageSmoothingEnabled = true;
+            pCtx.imageSmoothingQuality = 'high';
+            pCtx.drawImage(warped, 0, 0, dispW, dispH);
+            state.cachedPreviewCanvas = previewBuffer;
+            state.cachedPreviewKey = fullKey;
+          }
+
+          const adjusted = applyImageAdjustments(state.cachedPreviewCanvas, state.adjustments);
+          canvas.width = dispW;
+          canvas.height = dispH;
+          canvas.style.width = cssDispW + 'px';
+          canvas.style.height = cssDispH + 'px';
+          canvas.style.transform = `translate(${state.panX}px, ${state.panY}px)`;
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(adjusted, 0, 0, dispW, dispH);
         }
-        if (state.cachedPreviewKey !== sliceKey) {
-          state.cachedPreviewCanvas.width = procW;
-          state.cachedPreviewCanvas.height = procH;
-          state.cachedPreviewCanvas.getContext('2d').drawImage(baseSrc, sx, sy, sliceW, sliceH, 0, 0, procW, procH);
-          state.cachedPreviewKey = sliceKey;
-        }
-
-        const filteredSlice = applyImageAdjustments(state.cachedPreviewCanvas, state.adjustments);
-
-        ctx.translate(bufW / 2 + state.panX * renderScale, bufH / 2 + state.panY * renderScale);
-        ctx.scale(state.zoom, state.zoom);
-        ctx.translate(-bufW / 2, -bufH / 2);
-
-        const dx = (sx / sw) * bufW;
-        const dy = (sy / sh) * bufH;
-        const dw = (sliceW / sw) * bufW;
-        const dh = (sliceH / sh) * bufH;
-        ctx.drawImage(filteredSlice, 0, 0, procW, procH, dx, dy, dw, dh);
       }
-      ctx.restore();
     }
 
-    // Pointer & Touch Gestures on Crop / Adjust Canvas (Corner Drag + Pinch Zoom + Pan)
-    const editorCanvasEl = document.getElementById('editorCanvas');
-    const canvasViewportEl = document.getElementById('canvasViewport');
+    // Pointer & Touch Interactions for Crop Handles, Pan & Pinch-to-Zoom
+    const editorCanvas = document.getElementById('editorCanvas');
+    const canvasWrapper = document.getElementById('canvasWrapper');
 
-    function getCanvasNormalizedCoords(clientX, clientY) {
-      const rect = editorCanvasEl.getBoundingClientRect();
-      const cx = rect.width / 2;
-      const cy = rect.height / 2;
-      const localX = clientX - rect.left;
-      const localY = clientY - rect.top;
-      const unzoomedX = (localX - cx - state.panX) / state.zoom + cx;
-      const unzoomedY = (localY - cy - state.panY) / state.zoom + cy;
+    function getPointerPos(e) {
+      const rect = editorCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
       return {
-        x: Math.max(0, Math.min(1, unzoomedX / rect.width)),
-        y: Math.max(0, Math.min(1, unzoomedY / rect.height)),
-        pxX: localX,
-        pxY: localY,
-        rect
+        x: (clientX - rect.left) * (editorCanvas.width / rect.width),
+        y: (clientY - rect.top) * (editorCanvas.height / rect.height),
+        rawX: clientX,
+        rawY: clientY
       };
     }
 
-    function handlePointerDown(clientX, clientY) {
-      const pos = getCanvasNormalizedCoords(clientX, clientY);
-      if (state.editorTab === 'crop') {
-        let minDist = 36;
-        let hitIdx = -1;
+    function getTouchDistance(t1, t2) {
+      return Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
+    }
+
+    function onPointerDown(e) {
+      // Allow UI zoom buttons inside canvasWrapper to receive clicks/taps normally
+      if (e.target && e.target.closest('button')) return;
+
+      // Pinch zoom start with two fingers (works in both Crop & Adjust views)
+      if (e.touches && e.touches.length === 2) {
+        e.preventDefault();
+        state.draggingCornerIndex = -1;
+        state.isPanning = false;
+        state.pinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
+        state.pinchStartZoom = state.zoom;
+        document.getElementById('magnifierBox').classList.add('hidden');
+        return;
+      }
+
+      const pos = getPointerPos(e);
+
+      if (state.activeTab === 'crop') {
+        const rect = editorCanvas.getBoundingClientRect();
+        const scaleFactor = rect.width ? (editorCanvas.width / rect.width) : 1;
+        const hitRadius = 32 * scaleFactor;
+        let closestIdx = -1;
+        let minDist = hitRadius;
         state.corners.forEach((c, idx) => {
-          const cx = pos.rect.width / 2;
-          const cy = pos.rect.height / 2;
-          const screenX = (c.x * pos.rect.width - cx) * state.zoom + cx + state.panX;
-          const screenY = (c.y * pos.rect.height - cy) * state.zoom + cy + state.panY;
-          const dist = Math.hypot(screenX - pos.pxX, screenY - pos.pxY);
+          const cx = c.x * editorCanvas.width;
+          const cy = c.y * editorCanvas.height;
+          const dist = Math.hypot(pos.x - cx, pos.y - cy);
           if (dist < minDist) {
             minDist = dist;
-            hitIdx = idx;
+            closestIdx = idx;
           }
         });
-        if (hitIdx !== -1) {
-          state.draggingCornerIndex = hitIdx;
-          renderAnchorLoupe(state.corners[hitIdx]);
+        if (closestIdx !== -1) {
+          e.preventDefault();
+          state.draggingCornerIndex = closestIdx;
+          state.cachedWarpedDirty = true;
           scheduleEditorRender();
           return;
         }
       }
+
+      // Pan when zoomed in (both Crop & Adjust views)
       if (state.zoom > 1) {
+        e.preventDefault();
         state.isPanning = true;
-        state.panStartX = clientX - state.panX;
-        state.panStartY = clientY - state.panY;
+        state.panStartX = pos.rawX - state.panX;
+        state.panStartY = pos.rawY - state.panY;
       }
     }
 
-    function handlePointerMove(clientX, clientY) {
-      if (state.draggingCornerIndex !== -1 && state.editorTab === 'crop') {
-        const pos = getCanvasNormalizedCoords(clientX, clientY);
-        state.corners[state.draggingCornerIndex] = { x: pos.x, y: pos.y };
-        state.cachedWarpedDirty = true;
-        renderAnchorLoupe(state.corners[state.draggingCornerIndex]);
+    function onPointerMove(e) {
+      // Pinch zoom move (up to 800%)
+      if (e.touches && e.touches.length === 2 && state.pinchStartDist > 0) {
+        e.preventDefault();
+        const dist = getTouchDistance(e.touches[0], e.touches[1]);
+        const newZoom = Math.max(0.5, Math.min(8.0, +(state.pinchStartZoom * (dist / state.pinchStartDist)).toFixed(2)));
+        state.zoom = newZoom;
+        if (state.zoom <= 1) {
+          state.panX = 0;
+          state.panY = 0;
+        }
+        document.getElementById('zoomLevelLabel').textContent = Math.round(state.zoom * 100) + '%';
         scheduleEditorRender();
         return;
       }
+
+      if (state.draggingCornerIndex !== -1) {
+        e.preventDefault();
+        const pos = getPointerPos(e);
+        const nx = Math.max(0, Math.min(1, pos.x / editorCanvas.width));
+        const ny = Math.max(0, Math.min(1, pos.y / editorCanvas.height));
+        state.corners[state.draggingCornerIndex] = { x: nx, y: ny };
+        state.cachedWarpedDirty = true;
+        scheduleEditorRender();
+        return;
+      }
+
       if (state.isPanning) {
-        state.panX = clientX - state.panStartX;
-        state.panY = clientY - state.panStartY;
+        e.preventDefault();
+        const pos = getPointerPos(e);
+        state.panX = pos.rawX - state.panStartX;
+        state.panY = pos.rawY - state.panStartY;
+        if (state.activeTab === 'crop') {
+          editorCanvas.style.transform = `translate(${state.panX}px, ${state.panY}px)`;
+        } else {
+          scheduleEditorRender();
+        }
+      }
+    }
+
+    function onPointerUp() {
+      state.draggingCornerIndex = -1;
+      state.isPanning = false;
+      state.pinchStartDist = 0;
+      document.getElementById('magnifierBox').classList.add('hidden');
+      if (!document.getElementById('editorView').classList.contains('hidden')) {
         scheduleEditorRender();
       }
     }
 
-    function handlePointerUp() {
-      if (state.draggingCornerIndex !== -1) {
-        pushEditorHistory();
-      }
+    function onPointerUp() {
+      const wasDraggingCorner = state.draggingCornerIndex !== -1;
       state.draggingCornerIndex = -1;
       state.isPanning = false;
-      document.getElementById('anchorLoupeWrap').classList.add('hidden');
-      scheduleEditorRender();
+      state.pinchStartDist = 0;
+      document.getElementById('magnifierBox').classList.add('hidden');
+      if (wasDraggingCorner) pushEditorHistory();
+      if (!document.getElementById('editorView').classList.contains('hidden')) {
+        scheduleEditorRender();
+      }
     }
 
-    canvasViewportEl.addEventListener('mousedown', e => handlePointerDown(e.clientX, e.clientY));
-    window.addEventListener('mousemove', e => handlePointerMove(e.clientX, e.clientY));
-    window.addEventListener('mouseup', handlePointerUp);
+    canvasWrapper.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('mousemove', onPointerMove);
+    window.addEventListener('mouseup', onPointerUp);
+    canvasWrapper.addEventListener('touchstart', onPointerDown, { passive: false });
+    window.addEventListener('touchmove', onPointerMove, { passive: false });
+    window.addEventListener('touchend', onPointerUp);
 
-    // Mouse wheel zoom on desktop
-    canvasViewportEl.addEventListener('wheel', e => {
+    // Mouse wheel zoom on editor canvas
+    canvasWrapper.addEventListener('wheel', e => {
       e.preventDefault();
-      const factor = e.deltaY < 0 ? 0.15 : -0.15;
-      setEditorZoom(state.zoom + factor * state.zoom);
+      changeEditorZoom(e.deltaY < 0 ? 0.15 : -0.15);
     }, { passive: false });
-
-    // Touch events supporting single-finger corner drag/pan AND two-finger pinch-to-zoom
-    canvasViewportEl.addEventListener('touchstart', e => {
-      if (e.touches.length === 2) {
-        e.preventDefault();
-        state.draggingCornerIndex = -1;
-        state.isPanning = false;
-        document.getElementById('anchorLoupeWrap').classList.add('hidden');
-        const t0 = e.touches[0], t1 = e.touches[1];
-        state.pinchStartDist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
-        state.pinchStartZoom = state.zoom;
-      } else if (e.touches.length === 1) {
-        e.preventDefault();
-        handlePointerDown(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: false });
-
-    canvasViewportEl.addEventListener('touchmove', e => {
-      if (e.touches.length === 2 && state.pinchStartDist > 0) {
-        e.preventDefault();
-        const t0 = e.touches[0], t1 = e.touches[1];
-        const dist = Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY);
-        setEditorZoom(state.pinchStartZoom * (dist / state.pinchStartDist));
-      } else if (e.touches.length === 1) {
-        e.preventDefault();
-        handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
-      }
-    }, { passive: false });
-
-    canvasViewportEl.addEventListener('touchend', e => {
-      if (e.touches.length < 2) {
-        state.pinchStartDist = 0;
-      }
-      if (e.touches.length === 0) {
-        handlePointerUp();
-      }
-    });
 
     function closeEditor(saveChanges) {
       if (saveChanges && state.editingIndex >= 0) {
@@ -2008,41 +1655,64 @@
         const processed = applyImageAdjustments(warped, page.adjustments);
         page.processedDataUrl = processed.toDataURL('image/jpeg', 0.88);
         renderGallery();
-        showToast('Page updates saved');
+        showToast('Page updated');
       }
       state.editingIndex = -1;
-      document.getElementById('anchorLoupeWrap').classList.add('hidden');
+      document.getElementById('magnifierBox').classList.add('hidden');
       document.getElementById('editorView').classList.add('hidden');
     }
 
     /**
      * ============================================================================
-     * 7. PAGE GALLERY & REARRANGING (DRAG-AND-DROP + QUICK BUTTONS)
+     * 7. GALLERY RENDERING & REARRANGABLE PAGES (DRAG-AND-DROP + ARROWS)
      * ============================================================================
      */
     function renderGallery() {
       const count = state.pages.length;
-      document.getElementById('pageCount').textContent = count;
-      document.getElementById('emptyState').classList.toggle('hidden', count > 0);
-      document.getElementById('workspaceContainer').classList.toggle('hidden', count === 0);
+      document.getElementById('pageCountBadge').textContent = `${count} Page${count === 1 ? '' : 's'}`;
+      document.getElementById('openExportBtn').disabled = count === 0;
+
+      const emptyState = document.getElementById('emptyState');
+      const pagesContainer = document.getElementById('pagesContainer');
+      const bottomBar = document.getElementById('galleryBottomBar');
+
+      if (count === 0) {
+        emptyState.classList.remove('hidden');
+        pagesContainer.classList.add('hidden');
+        bottomBar.classList.add('hidden');
+        return;
+      }
+
+      emptyState.classList.add('hidden');
+      pagesContainer.classList.remove('hidden');
+      bottomBar.classList.remove('hidden');
 
       const grid = document.getElementById('pagesGrid');
       grid.innerHTML = '';
 
       state.pages.forEach((page, idx) => {
         const card = document.createElement('div');
-        card.className = 'group relative bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-md flex flex-col cursor-grab active:cursor-grabbing hover:border-blue-500/60 transition';
+        card.className = 'bg-slate-900 border border-slate-800 rounded-xl overflow-hidden shadow-md flex flex-col group relative transition hover:border-blue-500/60';
         card.draggable = true;
 
         card.addEventListener('dragstart', e => {
           state.dragSrcIndex = idx;
           card.classList.add('opacity-50');
-          e.dataTransfer.effectAllowed = 'move';
+          if (e.dataTransfer) e.dataTransfer.effectAllowed = 'move';
         });
-        card.addEventListener('dragend', () => card.classList.remove('opacity-50'));
-        card.addEventListener('dragover', e => e.preventDefault());
+        card.addEventListener('dragend', () => {
+          card.classList.remove('opacity-50');
+        });
+        card.addEventListener('dragover', e => {
+          e.preventDefault();
+          card.classList.add('border-blue-500');
+        });
+        card.addEventListener('dragleave', () => {
+          card.classList.remove('border-blue-500');
+        });
         card.addEventListener('drop', e => {
           e.preventDefault();
+          card.classList.remove('border-blue-500');
           if (state.dragSrcIndex !== -1 && state.dragSrcIndex !== idx) {
             movePage(state.dragSrcIndex, idx);
           }
@@ -2050,12 +1720,12 @@
         });
 
         card.innerHTML = `
-          <div class="relative aspect-[3/4] bg-slate-950 flex items-center justify-center overflow-hidden" onclick="openEditor(${idx})">
-            <img src="${page.processedDataUrl}" alt="Page ${idx + 1}" class="w-full h-full object-contain" />
-            <span class="absolute top-2 left-2 bg-slate-950/85 text-slate-200 text-[11px] font-bold px-2 py-0.5 rounded-md border border-slate-700/80">
+          <div class="relative aspect-[3/4] bg-slate-950 flex items-center justify-center overflow-hidden cursor-pointer" onclick="openEditor(${idx})">
+            <img src="${page.processedDataUrl}" alt="Page ${idx + 1}" class="max-w-full max-h-full object-contain" />
+            <span class="absolute top-2 left-2 bg-slate-950/85 text-slate-200 text-[11px] font-semibold px-2 py-0.5 rounded-md border border-slate-700">
               ${idx + 1}
             </span>
-            <button onclick="event.stopPropagation(); deletePage(${idx})" class="absolute top-2 right-2 bg-rose-600/90 hover:bg-rose-500 text-white p-1.5 rounded-lg opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition shadow" title="Delete Page">
+            <button onclick="event.stopPropagation(); deletePage(${idx})" class="absolute top-2 right-2 bg-red-600/90 hover:bg-red-500 text-white p-1.5 rounded-lg shadow transition" title="Delete Page">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
           </div>
@@ -2067,9 +1737,6 @@
               <button onclick="movePage(${idx}, ${idx + 1})" ${idx === count - 1 ? 'disabled' : ''} class="p-1.5 rounded bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-slate-300" title="Move Right">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
               </button>
-              <button onclick="rotatePageInGallery(${idx}, 90)" class="p-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300" title="Rotate 90°">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9"></path></svg>
-              </button>
             </div>
             <button onclick="openEditor(${idx})" class="text-[11px] font-medium text-blue-400 hover:text-blue-300 px-2 py-1 rounded bg-blue-600/10 border border-blue-500/20">
               Crop / Edit
@@ -2078,8 +1745,6 @@
         `;
         grid.appendChild(card);
       });
-
-      updateEstimatedPdfSize();
     }
 
     function movePage(fromIdx, toIdx) {
@@ -2091,102 +1756,111 @@
 
     function deletePage(idx) {
       state.pages.splice(idx, 1);
+      if (state.pages.length === 0) state.firstImportedName = '';
       renderGallery();
       showToast('Page removed');
     }
 
     document.getElementById('clearAllBtn').addEventListener('click', () => {
       state.pages = [];
-      const fnInput = document.getElementById('pdfFilename');
-      fnInput.dataset.userEdited = '';
-      fnInput.value = '';
+      state.firstImportedName = '';
       renderGallery();
       showToast('All pages cleared');
     });
 
     /**
      * ============================================================================
-     * 8. PAGE FORMATS, MARGINS & ZERO-DEPENDENCY BINARY PDF 1.4 GENERATOR
+     * 8. PAGE SIZE, MARGINS & ZERO-DEPENDENCY BINARY PDF 1.4 GENERATOR
      * ============================================================================
      */
-    const PAGE_PRESETS_MM = {
-      a4:       [210, 297],
-      letter:   [215.9, 279.4],
-      legal:    [215.9, 355.6],
-      a5:       [148, 210],
-      b5:       [176, 250],
-      card:     [85.6, 53.98],
-      passport: [35, 45],
-      photo4x6: [101.6, 152.4]
-    };
-
-    const MARGIN_PRESETS_MM = {
-      none:   0,
-      narrow: 6,
-      normal: 12.7,
-      wide:   25.4
-    };
-
-    function mmToPt(mm) {
-      return mm * 2.83464567;
+    function getTimestampString() {
+      const now = new Date();
+      const pad = n => String(n).padStart(2, '0');
+      return `${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}${pad(now.getHours())}${pad(now.getMinutes())}${pad(now.getSeconds())}`;
     }
 
-    function getSelectedPageSizePt(imgW, imgH) {
-      const sizeType = document.getElementById('pdfPageSize').value;
-      if (sizeType === 'fit') {
-        const maxPt = 842;
-        const ratio = Math.min(maxPt / imgW, maxPt / imgH);
-        return { w: imgW * ratio, h: imgH * ratio };
-      }
-      if (sizeType === 'custom') {
-        const wMm = Math.max(10, parseFloat(document.getElementById('customWidthMm').value) || 210);
-        const hMm = Math.max(10, parseFloat(document.getElementById('customHeightMm').value) || 297);
-        return { w: mmToPt(wMm), h: mmToPt(hMm) };
-      }
-      const [wMm, hMm] = PAGE_PRESETS_MM[sizeType] || PAGE_PRESETS_MM.a4;
-      // Auto-orient preset page to match portrait/landscape orientation of scanned page
-      const isImgLandscape = imgW > imgH;
-      const isPresetLandscape = wMm > hMm;
-      if (isImgLandscape !== isPresetLandscape && sizeType !== 'card' && sizeType !== 'passport') {
-        return { w: mmToPt(hMm), h: mmToPt(wMm) };
-      }
-      return { w: mmToPt(wMm), h: mmToPt(hMm) };
+    function getDefaultPdfFilename() {
+      const ts = getTimestampString();
+      return state.firstImportedName ? `${state.firstImportedName}_pdf_${ts}` : `pdf_${ts}`;
     }
 
-    function getSelectedMarginPt() {
-      const marginType = document.getElementById('pdfMargin').value;
-      if (marginType === 'custom') {
-        const mm = Math.max(0, parseFloat(document.getElementById('customMarginMm').value) || 0);
-        return mmToPt(mm);
+    document.getElementById('openExportBtn').addEventListener('click', () => {
+      document.getElementById('pdfFilename').value = getDefaultPdfFilename();
+      document.getElementById('exportModal').classList.remove('hidden');
+      estimatePdfSize();
+    });
+
+    function closeExportModal() {
+      document.getElementById('exportModal').classList.add('hidden');
+    }
+
+    function handlePageSizeChange() {
+      const val = document.getElementById('pdfPageSize').value;
+      document.getElementById('customSizeBox').classList.toggle('hidden', val !== 'custom');
+      estimatePdfSize();
+    }
+
+    function handleMarginChange() {
+      const val = document.getElementById('pdfMargin').value;
+      document.getElementById('customMarginBox').classList.toggle('hidden', val !== 'custom');
+      estimatePdfSize();
+    }
+
+    function getMarginPoints() {
+      const MM_TO_PT = 72 / 25.4;
+      const mode = document.getElementById('pdfMargin').value;
+      if (mode === 'none') return 0;
+      if (mode === 'narrow') return 6 * MM_TO_PT;
+      if (mode === 'normal') return 12.7 * MM_TO_PT;
+      if (mode === 'wide') return 25.4 * MM_TO_PT;
+      const customMm = Math.max(0, parseFloat(document.getElementById('customMarginMm').value) || 0);
+      return customMm * MM_TO_PT;
+    }
+
+    function getPageDimensionsPoints(imgW, imgH) {
+      const MM_TO_PT = 72 / 25.4;
+      const preset = document.getElementById('pdfPageSize').value;
+      const presetsMm = {
+        a4: [210, 297],
+        letter: [215.9, 279.4],
+        legal: [215.9, 355.6],
+        a5: [148, 210],
+        b5: [176, 250],
+        id_card: [85.6, 54],
+        passport: [35, 45],
+        photo_4x6: [101.6, 152.4]
+      };
+
+      if (preset === 'fit') {
+        const margin = getMarginPoints();
+        return { w: imgW * 0.75 + margin * 2, h: imgH * 0.75 + margin * 2 };
       }
-      return mmToPt(MARGIN_PRESETS_MM[marginType] ?? 6);
+
+      if (preset === 'custom') {
+        const cw = Math.max(10, parseFloat(document.getElementById('customWidthMm').value) || 210);
+        const ch = Math.max(10, parseFloat(document.getElementById('customHeightMm').value) || 297);
+        return { w: cw * MM_TO_PT, h: ch * MM_TO_PT };
+      }
+
+      const [pw, ph] = presetsMm[preset] || presetsMm.a4;
+      return { w: pw * MM_TO_PT, h: ph * MM_TO_PT };
     }
 
-    function updateCustomDimensionVisibility() {
-      const isCustomSize = document.getElementById('pdfPageSize').value === 'custom';
-      const isCustomMargin = document.getElementById('pdfMargin').value === 'custom';
-      document.getElementById('customSizeInputs').classList.toggle('hidden', !isCustomSize);
-      document.getElementById('customMarginInputs').classList.toggle('hidden', !isCustomMargin);
-      document.getElementById('customDimensionsRow').classList.toggle('hidden', !isCustomSize && !isCustomMargin);
-    }
-
-    function renderPageJpegBytes(page, scalePercent, qualityPercent) {
+    async function renderPageJpegBytes(page, scale, quality) {
       const warped = perspectiveWarp(page.originalCanvas, page.corners);
-      const adjusted = applyImageAdjustments(warped, page.adjustments);
+      const processed = applyImageAdjustments(warped, page.adjustments);
 
-      const scale = scalePercent / 100;
-      const outW = Math.max(40, Math.round(adjusted.width * scale));
-      const outH = Math.max(40, Math.round(adjusted.height * scale));
-
+      const outW = Math.max(16, Math.round(processed.width * scale));
+      const outH = Math.max(16, Math.round(processed.height * scale));
       const scaledCanvas = document.createElement('canvas');
       scaledCanvas.width = outW;
       scaledCanvas.height = outH;
       const ctx = scaledCanvas.getContext('2d');
-      ctx.imageSmoothingEnabled = true;
-      ctx.imageSmoothingQuality = 'high';
-      ctx.drawImage(adjusted, 0, 0, outW, outH);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, outW, outH);
+      ctx.drawImage(processed, 0, 0, outW, outH);
 
-      const dataUrl = scaledCanvas.toDataURL('image/jpeg', qualityPercent / 100);
+      const dataUrl = scaledCanvas.toDataURL('image/jpeg', quality);
       const base64 = dataUrl.split(',')[1];
       const binStr = atob(base64);
       const bytes = new Uint8Array(binStr.length);
@@ -2195,181 +1869,169 @@
       return { bytes, width: outW, height: outH };
     }
 
-    let estTimer = null;
-    function updateEstimatedPdfSize() {
-      clearTimeout(estTimer);
-      const label = document.getElementById('estSizeLabel');
-      if (!state.pages.length) {
-        label.textContent = '0 KB';
-        return;
-      }
-      label.textContent = 'Calculating...';
-      estTimer = setTimeout(() => {
-        const scale = parseInt(document.getElementById('pdfScaleSlider').value, 10);
-        const quality = parseInt(document.getElementById('pdfQualitySlider').value, 10);
-        let totalBytes = 1024;
-        state.pages.forEach(p => {
-          const { bytes } = renderPageJpegBytes(p, scale, quality);
-          totalBytes += bytes.length + 512;
-        });
-        if (totalBytes < 1024 * 1024) {
-          label.textContent = `${(totalBytes / 1024).toFixed(1)} KB`;
-        } else {
-          label.textContent = `${(totalBytes / (1024 * 1024)).toFixed(2)} MB`;
-        }
-      }, 150);
-    }
-
-    document.getElementById('pdfScaleSlider').addEventListener('input', e => {
-      document.getElementById('scaleValLabel').textContent = `${e.target.value}%`;
-      updateEstimatedPdfSize();
-    });
-    document.getElementById('pdfQualitySlider').addEventListener('input', e => {
-      document.getElementById('qualityValLabel').textContent = `${e.target.value}%`;
-      updateEstimatedPdfSize();
-    });
-    document.getElementById('pdfPageSize').addEventListener('change', () => {
-      updateCustomDimensionVisibility();
-      updateEstimatedPdfSize();
-    });
-    document.getElementById('pdfMargin').addEventListener('change', () => {
-      updateCustomDimensionVisibility();
-      updateEstimatedPdfSize();
-    });
-
-    function buildPdfBlob(renderedPages) {
-      const encoder = new TextEncoder();
-      const chunks = [];
-      const offsets = [0];
-      let byteLength = 0;
-
-      const pushStr = str => {
-        const arr = encoder.encode(str);
-        chunks.push(arr);
-        byteLength += arr.length;
-      };
-      const pushBytes = arr => {
-        chunks.push(arr);
-        byteLength += arr.length;
-      };
-      const startObj = id => {
-        offsets[id] = byteLength;
-        pushStr(`${id} 0 obj\n`);
-      };
-      const endObj = () => pushStr(`\nendobj\n`);
-
-      pushStr('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
-
-      const pageCount = renderedPages.length;
-      const pageObjIds = [];
-      const marginPt = getSelectedMarginPt();
-
-      startObj(1);
-      pushStr(`<< /Type /Catalog /Pages 2 0 R >>`);
-      endObj();
-
-      let nextId = 3;
-      for (let i = 0; i < pageCount; i++) {
-        const { bytes, width, height } = renderedPages[i];
-        const pageId = nextId++;
-        const contentId = nextId++;
-        const imgId = nextId++;
-        pageObjIds.push(pageId);
-
-        const { w: pageW, h: pageH } = getSelectedPageSizePt(width, height);
-        const safeMargin = Math.min(marginPt, pageW * 0.42, pageH * 0.42);
-        const availW = Math.max(10, pageW - safeMargin * 2);
-        const availH = Math.max(10, pageH - safeMargin * 2);
-
-        const fitScale = Math.min(availW / width, availH / height);
-        const drawW = width * fitScale;
-        const drawH = height * fitScale;
-        const offsetX = (pageW - drawW) / 2;
-        const offsetY = (pageH - drawH) / 2;
-
-        startObj(pageId);
-        pushStr(
-          `<< /Type /Page /Parent 2 0 R ` +
-          `/MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] ` +
-          `/Resources << /XObject << /Im0 ${imgId} 0 R >> >> ` +
-          `/Contents ${contentId} 0 R >>`
-        );
-        endObj();
-
-        const contentStream = `q\n${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${offsetX.toFixed(2)} ${offsetY.toFixed(2)} cm\n/Im0 Do\nQ`;
-        startObj(contentId);
-        pushStr(`<< /Length ${contentStream.length} >>\nstream\n${contentStream}\nendstream`);
-        endObj();
-
-        startObj(imgId);
-        pushStr(
-          `<< /Type /XObject /Subtype /Image ` +
-          `/Width ${width} /Height ${height} ` +
-          `/ColorSpace /DeviceRGB /BitsPerComponent 8 ` +
-          `/Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`
-        );
-        pushBytes(bytes);
-        pushStr(`\nendstream`);
-        endObj();
-      }
-
-      offsets[2] = byteLength;
-      pushStr(`2 0 obj\n<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>\nendobj\n`);
-
-      const xrefOffset = byteLength;
-      pushStr(`xref\n0 ${nextId}\n`);
-      pushStr(`0000000000 65535 f \n`);
-      for (let i = 1; i < nextId; i++) {
-        pushStr(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
-      }
-
-      pushStr(`trailer\n<< /Size ${nextId} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`);
-
-      return new Blob(chunks, { type: 'application/pdf' });
-    }
-
-    document.getElementById('exportPdfBtn').addEventListener('click', () => {
+    async function estimatePdfSize() {
       if (!state.pages.length) return;
-      const btn = document.getElementById('exportPdfBtn');
+      const label = document.getElementById('estimatedSizeLabel');
+      label.textContent = 'Calculating...';
+      const scale = parseFloat(document.getElementById('pdfResolution').value);
+      const quality = parseInt(document.getElementById('pdfQuality').value, 10) / 100;
+
+      // Sample first page and extrapolate across all pages
+      const sample = await renderPageJpegBytes(state.pages[0], scale, quality);
+      const totalBytes = sample.bytes.length * state.pages.length + 1024;
+      if (totalBytes < 1024 * 1024) {
+        label.textContent = `~${(totalBytes / 1024).toFixed(1)} KB`;
+      } else {
+        label.textContent = `~${(totalBytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+    }
+
+    async function buildAndDownloadPDF() {
+      if (!state.pages.length) return;
+      const btn = document.getElementById('generatePdfBtn');
       btn.disabled = true;
-      showToast('Generating PDF...');
+      btn.textContent = 'Generating PDF...';
 
-      setTimeout(() => {
-        try {
-          const scale = parseInt(document.getElementById('pdfScaleSlider').value, 10);
-          const quality = parseInt(document.getElementById('pdfQualitySlider').value, 10);
-          const renderedPages = state.pages.map(p => renderPageJpegBytes(p, scale, quality));
-          const pdfBlob = buildPdfBlob(renderedPages);
+      try {
+        const scale = parseFloat(document.getElementById('pdfResolution').value);
+        const quality = parseInt(document.getElementById('pdfQuality').value, 10) / 100;
+        const marginPt = getMarginPoints();
 
-          const rawName = document.getElementById('pdfFilename').value.trim() || `pdf_${formatTimestamp()}`;
-          const finalName = rawName.toLowerCase().endsWith('.pdf') ? rawName : `${rawName}.pdf`;
-
-          const url = URL.createObjectURL(pdfBlob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = finalName;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          setTimeout(() => URL.revokeObjectURL(url), 5000);
-
-          showToast(`Saved ${finalName}`);
-        } catch (err) {
-          showToast('Error creating PDF');
-        } finally {
-          btn.disabled = false;
+        const encodedPages = [];
+        for (const page of state.pages) {
+          encodedPages.push(await renderPageJpegBytes(page, scale, quality));
         }
-      }, 40);
-    });
 
-    // Initialize application UI on load
+        // Assemble pure binary PDF 1.4 document
+        const encoder = new TextEncoder();
+        const chunks = [];
+        const offsets = [0];
+        let byteOffset = 0;
+
+        function pushText(str) {
+          const bytes = encoder.encode(str);
+          chunks.push(bytes);
+          byteOffset += bytes.length;
+        }
+
+        function pushBytes(uint8) {
+          chunks.push(uint8);
+          byteOffset += uint8.length;
+        }
+
+        function startObj(id) {
+          offsets[id] = byteOffset;
+          pushText(`${id} 0 obj\n`);
+        }
+
+        pushText('%PDF-1.4\n');
+
+        // Obj 1: Catalog, Obj 2: Pages root
+        const pageCount = encodedPages.length;
+        const pageObjIds = [];
+        for (let i = 0; i < pageCount; i++) {
+          pageObjIds.push(3 + i * 3);
+        }
+
+        startObj(1);
+        pushText('<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+
+        startObj(2);
+        pushText(`<< /Type /Pages /Kids [${pageObjIds.map(id => `${id} 0 R`).join(' ')}] /Count ${pageCount} >>\nendobj\n`);
+
+        encodedPages.forEach((img, idx) => {
+          const pageId = 3 + idx * 3;
+          const contentId = pageId + 1;
+          const imageId = pageId + 2;
+
+          const { w: pageW, h: pageH } = getPageDimensionsPoints(img.width, img.height);
+          const availW = Math.max(10, pageW - marginPt * 2);
+          const availH = Math.max(10, pageH - marginPt * 2);
+          const fitScale = Math.min(availW / img.width, availH / img.height);
+          const drawW = img.width * fitScale;
+          const drawH = img.height * fitScale;
+          const drawX = (pageW - drawW) / 2;
+          const drawY = (pageH - drawH) / 2;
+
+          const contentStream = `q\n${drawW.toFixed(2)} 0 0 ${drawH.toFixed(2)} ${drawX.toFixed(2)} ${drawY.toFixed(2)} cm\n/Im${idx} Do\nQ\n`;
+
+          startObj(pageId);
+          pushText(
+            `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(2)} ${pageH.toFixed(2)}] ` +
+            `/Resources << /XObject << /Im${idx} ${imageId} 0 R >> >> /Contents ${contentId} 0 R >>\nendobj\n`
+          );
+
+          startObj(contentId);
+          pushText(`<< /Length ${contentStream.length} >>\nstream\n${contentStream}endstream\nendobj\n`);
+
+          startObj(imageId);
+          pushText(
+            `<< /Type /XObject /Subtype /Image /Width ${img.width} /Height ${img.height} ` +
+            `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${img.bytes.length} >>\nstream\n`
+          );
+          pushBytes(img.bytes);
+          pushText('\nendstream\nendobj\n');
+        });
+
+        const xrefStart = byteOffset;
+        const totalObjs = 3 + pageCount * 3;
+        pushText(`xref\n0 ${totalObjs}\n`);
+        pushText('0000000000 65535 f \n');
+        for (let i = 1; i < totalObjs; i++) {
+          pushText(`${String(offsets[i]).padStart(10, '0')} 00000 n \n`);
+        }
+
+        pushText(`trailer\n<< /Size ${totalObjs} /Root 1 0 R >>\nstartxref\n${xrefStart}\n%%EOF`);
+
+        const pdfBlob = new Blob(chunks, { type: 'application/pdf' });
+        const rawName = (document.getElementById('pdfFilename').value.trim() || getDefaultPdfFilename()).replace(/\.pdf$/i, '');
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(pdfBlob);
+        link.download = `${rawName}.pdf`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        setTimeout(() => URL.revokeObjectURL(link.href), 5000);
+
+        closeExportModal();
+        showToast(`Downloaded ${rawName}.pdf`);
+      } catch (err) {
+        showToast('Error generating PDF');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg> Download PDF Now`;
+      }
+    }
+
     window.addEventListener('resize', () => {
       if (!document.getElementById('editorView').classList.contains('hidden')) {
         scheduleEditorRender();
       }
     });
-    initSlidersUI();
-    ensureDefaultPdfFilename();
+
+    // Keyboard shortcuts for Undo / Redo inside editor
+    window.addEventListener('keydown', e => {
+      if (document.getElementById('editorView').classList.contains('hidden')) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) redoEditor();
+        else undoEditor();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+        e.preventDefault();
+        redoEditor();
+      }
+    });
+
+    // Guard against accidental page refresh or tab close when documents exist
+    window.addEventListener('beforeunload', e => {
+      if (state.pages.length > 0) {
+        e.preventDefault();
+        e.returnValue = '';
+      }
+    });
+
+    // Initialize gallery state on load
+    renderGallery();
   </script>
 </body>
 </html>
